@@ -1,7 +1,8 @@
 import sqlite3
 import pandas as pd
+from config import RAW_DB_URI
 
-conn = sqlite3.connect("agent_skills_sample.db")
+conn = sqlite3.connect(RAW_DB_URI, uri=True)
 
 df = pd.read_sql_query("""
     SELECT file_sha,

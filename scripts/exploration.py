@@ -1,6 +1,6 @@
 import sqlite3
 import pandas as pd
-from config import RAW_DB_URI
+from project_config import RAW_DB_URI
 
 conn = sqlite3.connect(RAW_DB_URI, uri=True)
 

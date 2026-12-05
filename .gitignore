@@ -1,0 +1,6 @@
+*.db
+*.zip
+.idea/
+.venv/
+__pycache__/
+contenus_enrichis.csv

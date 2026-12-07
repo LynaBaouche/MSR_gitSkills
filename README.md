@@ -21,18 +21,25 @@ Notre étude analyse les mécanismes de duplication, de diffusion et d'adoption 
 
 ```text
 MSR_gitSkills/
-├── data/                        # Bases SQLite/DuckDB (ignorées par Git via .gitignore)
-│   ├── agent_skills_sample.db   # Échantillon brut officiel gitskills-sample
-│   └── cleaned_skills.db        # Base nettoyée partagée entre RQ1, RQ2 et RQ3
+├── data/
+│   ├── agent_skills_sample.db   # Échantillon officiel
+│   └── cleaned_skills.db        # Base commune préparée
 ├── scripts/
-│   ├── config.py                # Chemins centralisés (lecture seule sur la base brute)
-│   ├── exploration.py           # Inspection du schéma, des tables et des volumes
-│   ├── qualite_donnees.py       # Audit des valeurs manquantes et distributions initiales
-│   ├── preparation_donnees.py   # Filtrage justifié, déduplication et génération de cleaned_skills.db
-│   ├── RQ1/                     # Scripts d'analyse, tests et graphiques pour RQ1
-│   ├── RQ2/                     # Scripts d'analyse, tests et graphiques pour RQ2
-│   ├── RQ3/                     # Scripts d'analyse, tests et graphiques pour RQ3
-│   └── resultats/               # Tableaux récapitulatifs (CSV/LaTeX) générés par les scripts
-├── figures/                     # Graphiques exportés (PDF/PNG) intégrés dans l'article
-├── IEEE/                        # Sources LaTeX de l'article IEEE (4 pages + 1 page références)
-└── README.md                    # Documentation du projet et protocole de reproductibilité
+│   ├── project_config.py        # Configuration des chemins
+│   ├── exploration.py           # Exploration des données
+│   ├── qualite_donnees.py       # Audit de la qualité
+│   ├── analyse_agregateurs.py   # Analyse des seuils de concentration
+│   ├── preparation_donnees.py   # Préparation commune
+│   ├── RQ1/                    # Analyse de la RQ1
+│   ├── RQ2/                    # Analyse de la RQ2
+│   ├── RQ3/                    # Analyse de la RQ3
+│   └── resultats/
+│       ├── bilan_preparation.csv
+│       ├── RQ1/
+│       ├── RQ2/
+│       └── RQ3/
+├── figures/
+├── IEEE/
+├── .gitignore
+└── README.md
+```

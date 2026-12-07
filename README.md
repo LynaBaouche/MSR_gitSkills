@@ -10,8 +10,8 @@ Notre étude analyse les mécanismes de duplication, de diffusion et d'adoption 
 
 * **RQ1 — Sensibilité de la mesure et rôle des agrégateurs *(Membre 1)*** :
   > *Dans quelle mesure les différentes définitions de la réutilisation et la présence de dépôts agrégateurs influencent-elles l'estimation de la réutilisation des skills sur GitHub ?*
-* **RQ2 — Facteurs intrinsèques de diffusion *(Membre 2)*** :
-  > *Quelles caractéristiques du contenu et de la composition des skills pour agents IA sont associées à leur diffusion entre différents propriétaires GitHub ?*
+* **RQ2 — Facteurs intrinsèques de réutilisation *(Membre 2)*** :
+  > *Quelles caractéristiques du contenu (taille, validité des métadonnées) et de la composition (scripts, références, fichiers annexes) des skills pour agents IA sont associées à leur réutilisation entre au moins deux propriétaires GitHub distincts ?*
 * **RQ3 — Facteurs contextuels et popularité *(Membre 3)*** :
   > *Dans quelle mesure la licence et la popularité du dépôt de référence sont-elles associées à la réutilisation des skills, après contrôle de l'ancienneté du dépôt et prise en compte des agrégateurs ?*
 

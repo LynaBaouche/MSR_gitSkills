@@ -225,6 +225,4 @@ La table détaillée `rq3_table_analyse.csv` est générée localement et n'est 
 
 ## 7. Utilisation de l'intelligence artificielle
 
-ChatGPT a été utilisé comme outil d'assistance à l'analyse des données, à la définition du protocole expérimental, au développement et au débogage des scripts ainsi qu'à la documentation technique de la préparation des données.
 
-Les résultats numériques proviennent de l'exécution des scripts sur l'échantillon GitSkills.

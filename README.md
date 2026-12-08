@@ -316,7 +316,7 @@ python scripts/RQ3/03_sensibilite.py
 python scripts/RQ3/04_figures.py
 ```
 
-Le module `rq3_commun.py` contient les fonctions communes de chargement des données et de construction des variables d'analyse. Il utilise directement la base source en lecture seule.
+Le module `rq3_commun.py` contient les fonctions communes de chargement des données et de construction des variables d'analyse. Il utilise la base commune cleaned_skills.db en lecture seule.
 
 | Script | Fonction |
 |---|---|
@@ -328,14 +328,17 @@ Le module `rq3_commun.py` contient les fonctions communes de chargement des donn
 
 #### Méthodes statistiques
 
+#### Méthodes statistiques
+
 - Test du Khi-deux et V de Cramér pour les variables catégorielles.
 - Test de Mann-Whitney et delta de Cliff pour les variables quantitatives.
 - Régression logistique avec erreurs standard groupées par dépôt de référence.
 - Estimation des odds ratios et de leurs intervalles de confiance à 95 %.
 - Analyses de sensibilité selon les seuils d'agrégation, la définition de la réutilisation, le choix du dépôt de référence et la mesure de popularité.
+- Recalcul des indicateurs de réutilisation après exclusion des agrégateurs et, dans un scénario distinct, après restriction aux dépôts non-forks connus.
+- Sélection d'une nouvelle occurrence représentative lorsque le représentant initial est exclu mais que le contenu reste observable.
 
 L'analyse descriptive porte sur 13 000 contenus distincts. La régression utilise 12 956 observations complètes.
-
 #### Fichiers générés
 
 Les résultats statistiques sont enregistrés dans `scripts/resultats/RQ3/` et les graphiques dans `figures/`, aux formats PNG et PDF.

@@ -16,7 +16,7 @@ import pandas as pd
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
-from project_config import RAW_DB_URI, RESULTS_DIR, FIG_DIR  # noqa: E402
+from project_config import CLEAN_DB_PATH, RESULTS_DIR, FIG_DIR  # noqa: E402
 
 RQ3_DIR = RESULTS_DIR / "RQ3"
 RQ3_DIR.mkdir(parents=True, exist_ok=True)
@@ -57,17 +57,19 @@ LABELS_ETOILES = ["0", "1-9", "10-99", "100-999", ">=1000"]
 
 
 def charger_occurrences():
-    """Toutes les occurrences avec les métadonnées de leur dépôt."""
-    conn = sqlite3.connect(RAW_DB_URI, uri=True)
-    occ = pd.read_sql_query("""
-        SELECT a.file_sha, a.repo_full_name, a.dedup_primary, a.discovered_at,
-               r.owner, r.stars, r.forks, r.is_fork, r.license, r.created_at
-        FROM artifacts a
-        LEFT JOIN repos r ON r.full_name = a.repo_full_name
-        WHERE a.file_sha IS NOT NULL
-    """, conn)
-    conn.close()
-    return occ
+    """Charge les occurrences depuis la base commune préparée."""
+    with sqlite3.connect(
+            f"{CLEAN_DB_PATH.as_uri()}?mode=ro", uri=True
+    ) as conn:
+        return pd.read_sql_query("""
+            SELECT a.file_sha, a.repo_full_name,
+                   a.dedup_primary, a.discovered_at,
+                   r.owner, r.stars, r.forks,
+                   r.is_fork, r.license, r.created_at
+            FROM occurrences a
+            JOIN repositories r
+                ON r.full_name = a.repo_full_name
+        """, conn)
 
 
 def agregateurs(occ, seuil=SEUIL_AGREGATEUR):
@@ -114,7 +116,10 @@ def construire_table(occ=None, seuil=SEUIL_AGREGATEUR, reference="representant")
 
     created = pd.to_datetime(t["created_at"], utc=True, format="ISO8601")
     discovered = pd.to_datetime(t["discovered_at"], utc=True, format="ISO8601")
-    t["anciennete_ans"] = (discovered - created).dt.days / 365.25
+    t["anciennete_ans"] = (
+            (discovered - created).dt.total_seconds()
+            / (86400 * 365.25)
+    )
     t.loc[t["anciennete_ans"] < 0, "anciennete_ans"] = np.nan   # incohérences chronologiques
 
     t["agregateur"] = t["repo_full_name"].isin(agg).astype(int)
@@ -122,15 +127,45 @@ def construire_table(occ=None, seuil=SEUIL_AGREGATEUR, reference="representant")
     return t.reset_index(drop=True)
 
 
+def selectionner_representants(occ):
+    """Conserve le représentant initial s'il est encore observable."""
+    occ = occ.copy()
+
+    ref = occ.sort_values(
+        ["file_sha", "dedup_primary", "repo_full_name", "discovered_at"],
+        ascending=[True, False, True, True]
+    ).drop_duplicates("file_sha")
+
+    occ["dedup_primary"] = 0
+    occ.loc[ref.index, "dedup_primary"] = 1
+
+    return occ
+
+
 def table_hors_agregateurs(occ=None, seuil=SEUIL_AGREGATEUR):
-    """
-    Sensibilité : on retire toutes les occurrences situées dans un agrégateur, puis on
-    recalcule la diffusion. Les contenus dont l'occurrence représentative était dans un
-    agrégateur sont exclus (et non comptés comme non réutilisés).
-    """
+    """Recalcule la réutilisation après exclusion des agrégateurs."""
     if occ is None:
         occ = charger_occurrences()
+
     agg = agregateurs(occ, seuil)
+
     occ_sans = occ[~occ["repo_full_name"].isin(agg)].copy()
-    t = construire_table(occ_sans, seuil=10**9)   # plus aucun agrégateur
+    occ_sans = selectionner_representants(occ_sans)
+
+    return construire_table(occ_sans, seuil=seuil)
+
+
+def table_non_forks_connus(occ=None):
+    """Recalcule la réutilisation parmi les non-forks connus."""
+    if occ is None:
+        occ = charger_occurrences()
+
+    agg = agregateurs(occ)
+
+    occ_sans = occ[occ["is_fork"] == 0].copy()
+    occ_sans = selectionner_representants(occ_sans)
+
+    t = construire_table(occ_sans)
+    t["agregateur"] = t["repo_full_name"].isin(agg).astype(int)
+
     return t

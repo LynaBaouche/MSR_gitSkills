@@ -44,7 +44,6 @@ fig.savefig(FIG_DIR / "rq3_taux_licence_etoiles.png", dpi=300)
 
 # --- Figure 2 : forest plot des OR selon les scénarios de sensibilité ---
 sens = pd.read_csv(RQ3_DIR / "rq3_sensibilite.csv")
-sens = sens[~sens["Scenario"].str.startswith("S6")]   # identique à S0 (mêmes contenus exclus)
 sens["Variable"] = sens["Variable"].replace({"log_forks": "log_etoiles"})
 variables = [("Licence: Permissive", "Licence permissive\n(réf. : aucune)"),
              ("Licence: Copyleft", "Licence copyleft\n(réf. : aucune)"),

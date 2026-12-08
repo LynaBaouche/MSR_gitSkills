@@ -17,8 +17,14 @@ import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
 
-from rq3_commun import (charger_occurrences, construire_table, table_hors_agregateurs,
-                        RQ3_DIR, SEUIL_AGREGATEUR)
+from rq3_commun import (
+    charger_occurrences,
+    construire_table,
+    table_hors_agregateurs,
+    table_non_forks_connus,
+    RQ3_DIR,
+    SEUIL_AGREGATEUR
+)
 
 LIC = "C(licence_cat, Treatment(reference='Aucune'))"
 occ = charger_occurrences()
@@ -41,7 +47,7 @@ scenarios = {
     "S3 Hors agrégateurs (recalculé)": lambda: modele(table_hors_agregateurs(occ), agreg=False),
     "S4 Réutilisation >= 2 dépôts": lambda: modele(principal, y="reutilise_depots"),
     "S5 Référence = dépôt le plus ancien": lambda: modele(construire_table(occ, reference="plus_ancien")),
-    "S6 Sans fork inconnu": lambda: modele(principal[principal["fork_inconnu"] == 0]),
+    "S6 Non-forks connus": lambda: modele(table_non_forks_connus(occ)),
     "S7 Popularité = forks": lambda: modele(principal, pop="log_forks"),
     "S8 Erreurs non groupées": lambda: modele(principal, cluster=False),
 }

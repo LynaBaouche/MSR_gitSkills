@@ -1,0 +1,4 @@
+Critere,Nb_depots_agregateur,Pct_depots,Nb_skills_agregateur,Pct_skills
+Seuil large (>= 5 skills),526,4.44,15686,52.73
+Critère hybride (>= 10 skills OU >= 5 + mots-clés),327,2.76,14410,48.44
+Seuil strict (>= 10 skills),210,1.77,13679,45.99

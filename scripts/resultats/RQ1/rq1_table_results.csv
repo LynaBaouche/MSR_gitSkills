@@ -1,0 +1,5 @@
+Definition,Avec_agg_n,Avec_agg_pct,Sans_agg_n,Sans_agg_pct,Ecart_pts,Chi2_p,Cramers_V
+D1: Copie brute (tout inclus),20108,67.6,7360,47.99,-19.61,0.0,0.1903
+D2: Inter-dépôts (hors forks),18746,63.02,6528,42.57,-20.45,0.0,0.1952
+D3: Inter-propriétaires (exact),17207,57.85,5874,38.3,-19.54,0.0,0.1852
+D4: Inter-propriétaires (normalisé),17266,58.04,5917,38.58,-19.46,0.0,0.1844

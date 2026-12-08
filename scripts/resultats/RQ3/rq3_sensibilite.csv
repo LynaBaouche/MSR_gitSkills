@@ -1,0 +1,54 @@
+Scenario,n,Variable,OR,IC95_bas,IC95_haut,p_value
+S0 Principal (seuil 100),12956,Licence: Copyleft,0.9675,0.4522,2.0701,0.9322
+S0 Principal (seuil 100),12956,Licence: Non reconnue,0.8137,0.5243,1.2628,0.3579
+S0 Principal (seuil 100),12956,Licence: Permissive,0.6925,0.4887,0.9815,0.0389
+S0 Principal (seuil 100),12956,log_etoiles,0.9834,0.7925,1.2204,0.8795
+S0 Principal (seuil 100),12956,anciennete_ans,0.9419,0.8639,1.027,0.1753
+S0 Principal (seuil 100),12956,agregateur,4.2395,0.7313,24.5771,0.1072
+S1 Seuil agrégateur 50,12956,Licence: Copyleft,0.81,0.3865,1.6976,0.5767
+S1 Seuil agrégateur 50,12956,Licence: Non reconnue,0.6519,0.4141,1.0262,0.0646
+S1 Seuil agrégateur 50,12956,Licence: Permissive,0.558,0.3441,0.9047,0.018
+S1 Seuil agrégateur 50,12956,log_etoiles,1.0302,0.8642,1.2281,0.7401
+S1 Seuil agrégateur 50,12956,anciennete_ans,0.927,0.8431,1.0192,0.1172
+S1 Seuil agrégateur 50,12956,agregateur,2.7719,0.6412,11.9826,0.1723
+S2 Seuil agrégateur 200,12956,Licence: Copyleft,0.992,0.4751,2.071,0.9829
+S2 Seuil agrégateur 200,12956,Licence: Non reconnue,0.8689,0.5622,1.3427,0.5268
+S2 Seuil agrégateur 200,12956,Licence: Permissive,0.7533,0.5429,1.0453,0.0901
+S2 Seuil agrégateur 200,12956,log_etoiles,1.0176,0.8774,1.1801,0.8179
+S2 Seuil agrégateur 200,12956,anciennete_ans,0.9398,0.8623,1.0242,0.1571
+S2 Seuil agrégateur 200,12956,agregateur,6.3507,1.1421,35.3122,0.0347
+S3 Hors agrégateurs (recalculé),10894,Licence: Copyleft,0.6714,0.2657,1.697,0.3997
+S3 Hors agrégateurs (recalculé),10894,Licence: Non reconnue,0.7884,0.5043,1.2325,0.2969
+S3 Hors agrégateurs (recalculé),10894,Licence: Permissive,0.5569,0.4212,0.7363,0.0
+S3 Hors agrégateurs (recalculé),10894,log_etoiles,1.1184,1.0404,1.2022,0.0024
+S3 Hors agrégateurs (recalculé),10894,anciennete_ans,0.9044,0.8362,0.9781,0.0119
+S4 Réutilisation >= 2 dépôts,12956,Licence: Copyleft,1.0397,0.5275,2.0492,0.9105
+S4 Réutilisation >= 2 dépôts,12956,Licence: Non reconnue,0.9421,0.6354,1.3968,0.7665
+S4 Réutilisation >= 2 dépôts,12956,Licence: Permissive,0.756,0.5472,1.0444,0.0898
+S4 Réutilisation >= 2 dépôts,12956,log_etoiles,0.9458,0.7818,1.1442,0.5663
+S4 Réutilisation >= 2 dépôts,12956,anciennete_ans,0.9694,0.9054,1.038,0.3733
+S4 Réutilisation >= 2 dépôts,12956,agregateur,6.1225,1.437,26.0851,0.0143
+S5 Référence = dépôt le plus ancien,12965,Licence: Copyleft,0.4867,0.2027,1.169,0.1073
+S5 Référence = dépôt le plus ancien,12965,Licence: Non reconnue,0.8481,0.4322,1.6642,0.6319
+S5 Référence = dépôt le plus ancien,12965,Licence: Permissive,0.6129,0.3867,0.9714,0.0372
+S5 Référence = dépôt le plus ancien,12965,log_etoiles,1.3573,1.2346,1.4921,0.0
+S5 Référence = dépôt le plus ancien,12965,anciennete_ans,1.1043,1.0555,1.1553,0.0
+S5 Référence = dépôt le plus ancien,12965,agregateur,2.1484,0.9276,4.9762,0.0743
+S6 Sans fork inconnu,12956,Licence: Copyleft,0.9675,0.4522,2.0701,0.9322
+S6 Sans fork inconnu,12956,Licence: Non reconnue,0.8137,0.5243,1.2628,0.3579
+S6 Sans fork inconnu,12956,Licence: Permissive,0.6925,0.4887,0.9815,0.0389
+S6 Sans fork inconnu,12956,log_etoiles,0.9834,0.7925,1.2204,0.8795
+S6 Sans fork inconnu,12956,anciennete_ans,0.9419,0.8639,1.027,0.1753
+S6 Sans fork inconnu,12956,agregateur,4.2395,0.7313,24.5771,0.1072
+S7 Popularité = forks,12956,Licence: Copyleft,1.0437,0.476,2.2884,0.9149
+S7 Popularité = forks,12956,Licence: Non reconnue,0.8391,0.5379,1.3091,0.4396
+S7 Popularité = forks,12956,Licence: Permissive,0.7297,0.519,1.026,0.07
+S7 Popularité = forks,12956,log_forks,0.92,0.6191,1.3672,0.68
+S7 Popularité = forks,12956,anciennete_ans,0.9536,0.8806,1.0328,0.2431
+S7 Popularité = forks,12956,agregateur,4.5016,0.7555,26.8232,0.0985
+S8 Erreurs non groupées,12956,Licence: Copyleft,0.9675,0.7055,1.3269,0.8377
+S8 Erreurs non groupées,12956,Licence: Non reconnue,0.8137,0.6481,1.0215,0.0757
+S8 Erreurs non groupées,12956,Licence: Permissive,0.6925,0.6157,0.7789,0.0
+S8 Erreurs non groupées,12956,log_etoiles,0.9834,0.9538,1.014,0.284
+S8 Erreurs non groupées,12956,anciennete_ans,0.9419,0.8966,0.9896,0.0174
+S8 Erreurs non groupées,12956,agregateur,4.2395,3.7546,4.787,0.0

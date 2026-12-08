@@ -139,17 +139,21 @@ Les caractéristiques de composition et les métadonnées contextuelles sont ass
 
 ## 6. Reproductibilité
 
+
 ### 6.1. Prérequis
 
-- Python 3
-- pandas
+- Python 3.13.0
 - SQLite (module standard `sqlite3` de Python)
 
-Installation de pandas :
+Les dépendances Python nécessaires aux trois questions de recherche
+sont centralisées dans le fichier `requirements.txt`.
+
+Depuis la racine du projet, installer les dépendances :
 
 ```bash
-pip install pandas
+python -m pip install -r requirements.txt
 ```
+
 
 ### 6.2. Préparation des données
 
@@ -175,15 +179,131 @@ Les fichiers de bases de données ne sont pas versionnés sur GitHub.
 
 ---
 
-### 6.3. Analyse de la RQ3 — Facteurs contextuels et popularité
+### 6.3. Analyse de la RQ2 : Caractéristiques du contenu et de la composition
 
-L'analyse étudie l'association entre la réutilisation des skills, la licence et la popularité du dépôt de référence, en contrôlant son ancienneté et son statut d'agrégateur potentiel.
+L'analyse étudie les associations entre les caractéristiques des skills et leur réutilisation entre au moins deux propriétaires GitHub distincts.
 
-#### Dépendances
+#### Populations d'analyse
+
+Deux populations sont construites à partir de la table `skills` de la base commune `cleaned_skills.db`.
+
+| Population | Effectif | Réutilisés | Non réutilisés |
+|---|---:|---:|---:|
+| Contenu | 13 000 | 2 391 | 10 609 |
+| Composition complète | 11 235 | 2 175 | 9 060 |
+
+Les 1 765 contenus dont la composition est incomplète sont exclus des analyses principales de composition, mais conservés dans les analyses du contenu.
+
+Un diagnostic de sélection compare les populations de composition complète et incomplète.
+
+#### Variables étudiées
+
+| Variable | Description |
+|---|---|
+| `body_chars` | Taille du contenu en caractères |
+| `frontmatter_valid` | Validité du frontmatter YAML |
+| `has_scripts` | Présence de scripts |
+| `has_references` | Présence de références |
+| `sibling_count` | Nombre de fichiers annexes |
+| `reutilise` | Présence du contenu chez au moins deux propriétaires distincts |
+
+#### Exécution
+
+Après la préparation commune des données, exécuter depuis la racine du projet :
 
 ```bash
-pip install pandas numpy scipy statsmodels scikit-learn matplotlib
+python scripts/RQ2/preparation.py
+python scripts/RQ2/analyse_descriptive.py
+python scripts/RQ2/visualisations.py
+python scripts/RQ2/tests_statistiques.py
+python scripts/RQ2/analyse_multivariee.py
+python scripts/RQ2/analyse_sensibilite.py
 ```
+
+#### Description des scripts
+
+| Script | Fonction |
+|---|---|
+| `preparation.py` | Construction des populations d'analyse et diagnostic du biais de sélection |
+| `analyse_descriptive.py` | Statistiques descriptives et comparaison des groupes |
+| `visualisations.py` | Génération des graphiques |
+| `tests_statistiques.py` | Tests bivariés, tailles d'effet, correction de Holm et bootstrap par propriétaire |
+| `analyse_multivariee.py` | Régressions logistiques, diagnostic de multicolinéarité et de linéarité du logit |
+| `analyse_sensibilite.py` | Évaluation de la robustesse des associations selon différents scénarios |
+
+#### Méthodes statistiques
+
+- Test bilatéral de Mann-Whitney U et delta de Cliff pour les variables quantitatives.
+- Test du Khi-deux ou test exact de Fisher selon les effectifs théoriques, avec V de Cramér pour les variables binaires.
+- Correction de Holm pour les comparaisons multiples, avec un seuil de significativité de 5 %.
+- Bootstrap par propriétaire de référence avec 5 000 réplications et une graine aléatoire fixée à 42.
+- Régressions logistiques avec erreurs standards robustes groupées par propriétaire de référence.
+- Estimation des odds ratios et de leurs intervalles de confiance individuels à 95 %.
+- Diagnostic de multicolinéarité par corrélations de Spearman et VIF.
+- Transformation logarithmique des variables quantitatives avec `log1p`.
+- Diagnostic de linéarité du logit par introduction de termes quadratiques.
+
+#### Modèles de régression
+
+| Modèle | Variables explicatives | Effectif |
+|---|---|---:|
+| M1 contenu | Taille du contenu et validité YAML | 13 000 |
+| M1 composition complète | Taille du contenu et validité YAML | 11 235 |
+| M2 complet | Taille, validité YAML, scripts, références et fichiers annexes | 11 235 |
+
+L'estimation de M1 sur les deux populations permet de distinguer les différences liées à la sélection des observations de celles liées à l'introduction des variables de composition.
+
+#### Analyse de sensibilité
+
+| Scénario | Description |
+|---|---|
+| S0 | Population de référence |
+| S1 | Exclusion des occurrences des agrégateurs potentiels de plus de 100 contenus |
+| S2 | Exclusion des occurrences des agrégateurs potentiels de plus de 50 contenus |
+| S3 | Exclusion des occurrences des agrégateurs potentiels de plus de 200 contenus |
+| S4 | Conservation des occurrences dont le statut de non-fork est connu |
+| S5 | Exclusion des contenus réparés |
+| S6 | Inclusion des compositions collectées, y compris les compositions tronquées |
+
+Les indicateurs de réutilisation sont recalculés après exclusion des occurrences concernées. Les caractéristiques du contenu et de la composition restent celles de l'occurrence représentative initiale.
+
+Les sept scénarios conduisent à l'estimation de 13 modèles et de 47 coefficients d'intérêt. La correction de Holm est appliquée séparément pour chaque combinaison de scénario et de modèle.
+
+#### Fichiers générés
+
+Les résultats statistiques sont enregistrés dans `scripts/resultats/RQ2/`.
+
+Les principales catégories de résultats sont :
+
+- Bilans des populations et diagnostics de sélection.
+- Statistiques descriptives.
+- Tests statistiques et tailles d'effet.
+- Intervalles de confiance du bootstrap.
+- Diagnostics de régression.
+- Odds ratios ajustés.
+- Résultats des analyses de sensibilité.
+
+Les graphiques sont enregistrés dans `figures/RQ2/`, aux formats PNG et PDF.
+
+Les fichiers intermédiaires `population_contenu.csv` et `population_composition.csv` sont générés localement et ne sont pas versionnés.
+
+#### Précautions d'interprétation
+
+Les analyses sont exploratoires et portent sur des associations statistiques, sans établir de causalité.
+
+La réutilisation correspond à une duplication observable du contenu entre propriétaires distincts, et non à une utilisation effective du skill.
+
+Les caractéristiques de composition décrivent uniquement l'occurrence représentative.
+
+#### Vérification de la reproductibilité
+
+L'ensemble des scripts de la RQ2 a été réexécuté après régénération de la base commune. Les résultats numériques ont été reproduits dans le même environnement d'exécution.
+
+---
+
+### 6.4. Analyse de la RQ3 : Facteurs contextuels et popularité
+
+L'analyse étudie l'association entre la réutilisation des skills, la licence et la popularité du dépôt de référence, en contrôlant son ancienneté et son statut d'agrégateur potentiel.
 
 #### Exécution
 
@@ -225,6 +345,3 @@ La table détaillée `rq3_table_analyse.csv` est générée localement et n'est 
 
 ## 7. Utilisation de l'intelligence artificielle
 
-ChatGPT a été utilisé comme outil d'assistance à l'analyse des données, à la définition du protocole expérimental, au développement et au débogage des scripts ainsi qu'à la documentation technique de la préparation des données.
-
-Les résultats numériques proviennent de l'exécution des scripts sur l'échantillon GitSkills.

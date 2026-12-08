@@ -1,0 +1,6 @@
+﻿variable;test;p_value_brute;p_value_holm;significatif_holm;decision_classique
+body_chars;Mann-Whitney U;4.55922146510702e-13;1.823688586042808e-12;True;Rejet de H0
+sibling_count;Mann-Whitney U;2.4444494639475637e-10;7.333348391842691e-10;True;Rejet de H0
+frontmatter_valid;Khi-deux;1.299521568053334e-37;6.49760784026667e-37;True;Rejet de H0
+has_scripts;Khi-deux;0.00013433197975524694;0.00013433197975524694;True;Rejet de H0
+has_references;Khi-deux;1.8855253733276476e-09;3.771050746655295e-09;True;Rejet de H0

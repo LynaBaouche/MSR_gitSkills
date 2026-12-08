@@ -4,3 +4,5 @@
 .venv/
 __pycache__/
 contenus_enrichis.csv
+scripts/RQ3/GUIDE_RQ3.md
+scripts/resultats/RQ3/rq3_table_analyse.csv

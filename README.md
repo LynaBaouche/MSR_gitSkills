@@ -222,53 +222,6 @@ Les résultats statistiques sont enregistrés dans `scripts/resultats/RQ3/` et l
 
 La table détaillée `rq3_table_analyse.csv` est générée localement et n'est pas versionnée.
 
-### 6.3. Analyse de la RQ3 — Facteurs contextuels et popularité
-
-L'analyse étudie l'association entre la réutilisation des skills, la licence et la popularité du dépôt de référence, en contrôlant son ancienneté et son statut d'agrégateur potentiel.
-
-#### Dépendances
-
-```bash
-pip install pandas numpy scipy statsmodels scikit-learn matplotlib
-```
-
-#### Exécution
-
-Depuis la racine du projet :
-
-```bash
-python scripts/RQ3/01_descriptif_tests.py
-python scripts/RQ3/02_regression.py
-python scripts/RQ3/03_sensibilite.py
-python scripts/RQ3/04_figures.py
-```
-
-Le module `rq3_commun.py` contient les fonctions communes de chargement des données et de construction des variables d'analyse. Il utilise directement la base source en lecture seule.
-
-| Script | Fonction |
-|---|---|
-| `rq3_commun.py` | Construction de la table d'analyse |
-| `01_descriptif_tests.py` | Statistiques descriptives et tests bivariés |
-| `02_regression.py` | Régressions logistiques et contrôle de la multicolinéarité |
-| `03_sensibilite.py` | Analyses de sensibilité |
-| `04_figures.py` | Génération des graphiques |
-
-#### Méthodes statistiques
-
-- Test du Khi-deux et V de Cramér pour les variables catégorielles.
-- Test de Mann-Whitney et delta de Cliff pour les variables quantitatives.
-- Régression logistique avec erreurs standard groupées par dépôt de référence.
-- Estimation des odds ratios et de leurs intervalles de confiance à 95 %.
-- Analyses de sensibilité selon les seuils d'agrégation, la définition de la réutilisation, le choix du dépôt de référence et la mesure de popularité.
-
-L'analyse descriptive porte sur 13 000 contenus distincts. La régression utilise 12 956 observations complètes.
-
-#### Fichiers générés
-
-Les résultats statistiques sont enregistrés dans `scripts/resultats/RQ3/` et les graphiques dans `figures/`, aux formats PNG et PDF.
-
-La table détaillée `rq3_table_analyse.csv` est générée localement et n'est pas versionnée.
-
 
 ## 7. Utilisation de l'intelligence artificielle
 

@@ -1,0 +1,28 @@
+﻿indicateur;effectif
+Occurrences retenues;3797068
+Contenus distincts retenus;1877937
+Contenus verifies;1851133
+Contenus repares;26804
+Depots;282200
+Proprietaires distincts;195841
+Forks identifies;3
+Statuts fork inconnus;515
+Agregateurs (seuil > 100);2829
+Agregateurs hybrides RQ1;53573
+Occurrences dans agregateurs (> 100);2060863
+Contenus dans agregateurs (> 100);805397
+Reutilises inter-depots;306083
+Reutilises inter-proprietaires;230351
+Reutilises D3 (inter-proprietaires hors forks);230127
+Reutilises D4 (normalises hors forks);393839
+Compositions completes;1624152
+Dates de creation manquantes;779
+Dates incoherentes;5394
+Licences manquantes;779
+Etoiles manquantes;779
+Observables hors agregateurs 50;1017128
+Reutilises hors agregateurs 50;60484
+Observables hors agregateurs 100;1166032
+Reutilises hors agregateurs 100;75630
+Observables hors agregateurs 200;1281436
+Reutilises hors agregateurs 200;91595

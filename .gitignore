@@ -8,3 +8,10 @@ scripts/RQ3/GUIDE_RQ3.md
 scripts/resultats/RQ3/rq3_table_analyse.csv
 scripts/resultats/RQ2/population_composition.csv
 scripts/resultats/RQ2/population_contenu.csv
+IEEE/*.aux
+IEEE/*.log
+IEEE/*.out
+IEEE/*.synctex.gz
+IEEE/*.fls
+IEEE/*.fdb_latexmk
+IEEE/*.toc

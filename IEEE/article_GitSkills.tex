@@ -1,0 +1,176 @@
+% Brouillon à relire et valider par les trois auteurs.
+% Déclarer explicitement l'assistance IA dans le README.
+\documentclass[conference,a4paper]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath,booktabs,graphicx,cite}
+\usepackage[hidelinks]{hyperref}
+\begin{document}
+\title{Réutilisation des skills pour agents IA sur GitHub : sensibilité des mesures et facteurs associés}
+\author{\IEEEauthorblockN{Lyna Baouche, Kenza Menad, Dyhia Sellah}
+\IEEEauthorblockA{Master 2 MIAGE, Université Paris Nanterre, France}}
+\maketitle
+\begin{abstract}
+
+Les fichiers \texttt{SKILL.md} contiennent des instructions pour les agents IA. Dans cette étude, nous cherchons à savoir comment ces fichiers sont réutilisés sur GitHub. Nous analysons un échantillon de 29\,786 occurrences et 13\,000 contenus distincts. Nous étudions trois aspects : la façon de mesurer la réutilisation, les caractéristiques des fichiers et celles des dépôts. Parmi les contenus distincts, 18,39\% sont présents chez plusieurs propriétaires. Ce taux passe à 9,99\% lorsque les grands dépôts agrégateurs sont retirés et que la réutilisation est recalculée. Les fichiers plus longs sont davantage associés à la réutilisation. En revanche, dans le modèle principal de la RQ3, le nombre d'étoiles du dépôt n'est pas significativement associé à la réutilisation. Notre étude mesure la présence de copies, et non leur utilisation réelle par les agents IA.
+\end{abstract}
+\begin{IEEEkeywords}
+GitSkills, réutilisation, GitHub, agents IA, mining software repositories
+\end{IEEEkeywords}
+
+\section{Introduction}
+Les agents IA peuvent suivre des instructions enregistrées dans des fichiers Markdown. Sur GitHub, un même fichier peut se retrouver dans plusieurs dépôts. Cela ne signifie pas toujours qu'il a été adopté par plusieurs utilisateurs : un propriétaire peut avoir plusieurs dépôts, un dépôt peut être copié (fork), ou un catalogue peut regrouper de nombreux skills. Il est donc important de préciser ce que nous appelons réutilisation avant de la mesurer.
+
+Dans le cadre du MSR 2027 Mining Challenge~\cite{challenge}, nous utilisons l'échantillon GitSkills~\cite{dataset}. Nous souhaitons comprendre comment les choix de mesure, les caractéristiques des fichiers et celles des dépôts sont liés à la réutilisation. Nous avons défini trois questions de recherche :
+\begin{itemize}
+\item \textbf{RQ1 :} Dans quelle mesure les définitions de la réutilisation et les dépôts agrégateurs influencent-ils son estimation ?
+\item \textbf{RQ2 :} Quelles caractéristiques du contenu et de la composition des skills sont associées à leur réutilisation entre propriétaires distincts ?
+\item \textbf{RQ3 :} Dans quelle mesure la licence et la popularité du dépôt de référence sont-elles associées à la réutilisation, après contrôle de son ancienneté et de son statut d'agrégateur ?
+\end{itemize}
+Pour y répondre, nous utilisons des statistiques descriptives, des tests statistiques, des tailles d'effet et des régressions logistiques. Nous cherchons des associations, pas des liens de cause à effet.
+
+\section{Données et méthodologie}
+\subsection{Préparation commune}
+Nous conservons la base source sans la modifier. Nous créons une base SQLite commune avec trois tables : les dépôts, les occurrences et les contenus distincts. Nous relions les informations des fichiers, des dépôts et des annexes. Pour chaque contenu, nous choisissons une occurrence représentative. Nous gardons aussi toutes ses occurrences pour savoir dans combien de dépôts et chez combien de propriétaires il apparaît.
+\begin{table}[htbp]
+\centering
+\caption{Composition de l'échantillon commun}
+\label{tab:corpus}
+\begin{tabular}{lr}
+\toprule
+Indicateur & Effectif \\
+\midrule
+Occurrences & 29\,786 \\
+Contenus distincts & 13\,000 \\
+Dépôts & 11\,841 \\
+Propriétaires distincts & 10\,786 \\
+Contenus vérifiés / réparés & 12\,849 / 151 \\
+Compositions complètes & 11\,235 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Nous conservons les contenus vérifiés et réparés. Aucun contenu n'est supprimé de la base commune. Nous vérifions les identifiants, les effectifs et les liens entre les tables. Les valeurs manquantes ne sont pas remplacées systématiquement. Pour étudier les annexes, nous écartons 1\,755 inventaires tronqués et dix inventaires non collectés. Pour la RQ3, l'âge de 44 dépôts de référence ne peut pas être calculé : cinq dates de création manquent et 39 dates sont incohérentes.
+
+Pour les RQ2 et RQ3, un contenu est identifié par son empreinte exacte. Il est considéré comme réutilisé s'il apparaît chez au moins deux propriétaires différents. En notant $O_s$ l'ensemble de ces propriétaires, la variable cible est :
+\begin{equation}
+Y_s=\begin{cases}1&\text{si }|O_s|\geq 2,\\0&\text{sinon.}\end{cases}
+\end{equation}
+Le taux est calculé sur les contenus distincts encore présents dans les données. Nous appelons grand agrégateur potentiel un dépôt qui contient plus de 100 contenus distincts. Onze dépôts remplissent cette condition et regroupent 8\,478 occurrences (28,46\%). Nous testons aussi les seuils de 50 et 200. Après avoir retiré ces dépôts, nous recalculons la réutilisation. Les contenus qui disparaissent entièrement du corpus sont exclus du calcul.
+
+\subsection{RQ1 : définitions alternatives}
+La RQ1 utilise directement la base source. Elle garde les occurrences dont les métadonnées ont été collectées, dont l'empreinte est disponible et dont le contenu est non vide après récupération par empreinte. Nous comparons quatre définitions : D1 (au moins deux occurrences identiques), D2 (au moins deux dépôts non-forks), D3 (au moins deux propriétaires de dépôts non-forks) et D4 (comme D3, mais en retirant l'en-tête YAML, en passant le texte en minuscules et en uniformisant les espaces).
+
+Pour cette question, nous utilisons une définition plus large des agrégateurs : au moins dix occurrences, ou au moins cinq occurrences avec un mot-clé indiquant un catalogue dans le nom ou la description du dépôt. Nous testons aussi les seuils de cinq et dix occurrences. Nous comparons les taux avant et après exclusion des agrégateurs, en points de pourcentage. Le test de McNemar compare les définitions successives sur les mêmes occurrences. Le script calcule aussi un khi-deux entre le corpus complet et le corpus filtré. Cependant, ces deux groupes ne sont pas indépendants, car le second fait partie du premier. Nous privilégions donc les différences de taux pour interpréter cette comparaison.
+
+\subsection{RQ2 : caractéristiques intrinsèques}
+Nous étudions la longueur du texte, la validité du frontmatter (l'en-tête YAML), la présence de scripts et de références, ainsi que le nombre de fichiers annexes. L'analyse du contenu porte sur 13\,000 skills distincts et celle des annexes sur les 11\,235 inventaires complets. Nous utilisons le khi-deux pour les variables catégorielles et Mann--Whitney pour les variables quantitatives. Le V de Cramér et le delta de Cliff mesurent l'importance des différences observées. Les intervalles bootstrap tiennent compte du regroupement par propriétaire de référence.
+
+Nous utilisons la transformation $\log(1+x)$ pour la longueur et le nombre d'annexes afin de limiter l'influence des grandes valeurs. Les erreurs standard des régressions sont groupées par propriétaire de référence. Le modèle M1 utilise la longueur et la validité du frontmatter. M2 ajoute les trois variables liées aux annexes. La correction de Holm limite le risque de faux résultats significatifs lorsque plusieurs tests sont réalisés. Nous vérifions aussi si les résultats changent selon les données retenues, l'exclusion des agrégateurs et la définition de la réutilisation.
+
+\subsection{RQ3 : caractéristiques contextuelles}
+Nous distinguons quatre catégories de licences : absence de licence, licence permissive, copyleft et licence non reconnue. Nous mesurons la popularité avec le nombre d'étoiles transformé en $\log(1+\text{étoiles})$. L'ancienneté correspond au temps entre la création du dépôt de référence et la découverte du contenu. Ce dépôt n'est pas forcément le dépôt d'origine du skill.
+
+Nous utilisons le khi-deux, le test de Mann--Whitney et les tailles d'effet pour étudier chaque variable séparément. Nous construisons ensuite quatre modèles de régression logistique, en ajoutant progressivement la licence, la popularité, l'ancienneté puis le statut d'agrégateur. Tous utilisent les mêmes 12\,956 observations complètes. Le modèle principal est :
+\begin{align}
+\log\frac{p_s}{1-p_s}={}&\beta_0+\sum_j\beta_j L_{sj}\\
+&+\beta_P\log(1+E_s)+\beta_A A_s+\beta_G G_s,
+\end{align}
+où $L_{sj}$ représente la licence (l'absence de licence est la catégorie de référence), $E_s$ le nombre d'étoiles, $A_s$ l'ancienneté en années et $G_s$ le statut d'agrégateur. Les erreurs standard sont groupées par dépôt de référence. Nous présentons les odds ratios (OR), les intervalles de confiance à 95\% et les valeurs $p$ non corrigées. Un OR supérieur à 1 indique une association positive ; un OR inférieur à 1 indique une association négative. Nous vérifions ensuite si les résultats changent avec les seuils d'agrégation, la population, la définition de la réutilisation, le dépôt de référence ou la mesure de popularité.
+
+\section{Résultats}
+\subsection{RQ1 -- Sensibilité de la mesure}
+Avec le critère hybride, nous identifions 327 dépôts agrégateurs potentiels. Ils représentent 2,76\% des dépôts mais regroupent 48,44\% des occurrences du périmètre RQ1. Le tableau~\ref{tab:rq1} présente les taux de réutilisation. Sur le corpus complet, passer de D1 à D3 réduit le taux de 9,75 points. Passer de D3 à D4 ne l'augmente que de 0,19 point. Retirer les agrégateurs réduit les quatre taux d'environ vingt points.
+\begin{table}[htbp]
+\centering
+\caption{RQ1 : taux au niveau des occurrences (\%)}
+\label{tab:rq1}
+\begin{tabular}{lrrr}
+\toprule
+Définition & Complet & Hors agr. & Écart (pts) \\
+\midrule
+D1 & 67,60 & 47,99 & $-19,61$ \\
+D2 & 63,02 & 42,57 & $-20,45$ \\
+D3 & 57,85 & 38,30 & $-19,54$ \\
+D4 & 58,04 & 38,58 & $-19,46$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+Ces taux ne sont pas directement comparables aux 18,39\% de la base commune. Dans la RQ1, nous comptons les occurrences, alors que dans les RQ2 et RQ3, chaque contenu distinct compte une seule fois. La RQ1 utilise également un filtre différent pour les forks.
+
+\textit{Réponse RQ1 :} la définition de la réutilisation et la présence des agrégateurs changent fortement les taux obtenus. La normalisation du texte a un effet beaucoup plus limité dans notre échantillon.
+
+\subsection{RQ2 -- Facteurs intrinsèques}
+La longueur médiane des contenus réutilisés est de 5\,303 caractères, contre 4\,314 pour les autres. Le delta de Cliff est de 0,095 : la différence reste très faible malgré une valeur $p$ ajustée inférieure à 0,001. Le taux de réutilisation est de 20,09\% pour les contenus dont le frontmatter est valide, contre 7,20\% pour les autres ($V=0,112$).
+
+Les contenus avec des scripts ou des références sont moins souvent réutilisés dans les résultats descriptifs. Cependant, les tailles d'effet sont négligeables ($V=0,036$ et $0,057$), et les intervalles bootstrap des OR contiennent 1. Nous ne pouvons donc pas tirer de conclusion solide à partir de ces différences. Les contenus avec un inventaire complet ont un taux de réutilisation de 19,36\%, contre 12,24\% pour les inventaires exclus.
+\begin{table}[htbp]
+\centering
+\caption{RQ2 : modèle complet M2 ($n=11\,235$)}
+\label{tab:rq2}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+Variable & OR & IC 95\% & $p$ Holm \\
+\midrule
+Log longueur & 1,154 & [1,066;1,248] & 0,002 \\
+Frontmatter valide & 2,242 & [1,123;4,477] & 0,088 \\
+Scripts & 0,911 & [0,664;1,250] & 1,000 \\
+Références & 0,770 & [0,447;1,326] & 1,000 \\
+Log annexes & 0,916 & [0,688;1,219] & 1,000 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+Dans le tableau~\ref{tab:rq2}, seule la longueur reste significative après la correction de Holm. Une augmentation d'une unité de la longueur logarithmique est associée à une hausse de 15,4\% des odds de réutilisation (et non de la probabilité). La validité du frontmatter est positivement associée à la réutilisation dans M1 (OR=3,139), mais dans M2 elle n'est plus significative après correction. Même sans les agrégateurs, la longueur reste significative dans M2 (OR=1,195 ; $p_{\mathrm{Holm}}=0,008$).
+
+\textit{Réponse RQ2 :} parmi les caractéristiques étudiées, la longueur est celle dont l'association avec la réutilisation est la plus solide dans le modèle complet. Nous n'avons pas de résultat suffisamment solide pour les scripts, les références et le nombre d'annexes.
+
+\subsection{RQ3 -- Facteurs contextuels}
+Sur 13\,000 contenus, 2\,391 sont réutilisés, soit 18,39\%. Le taux est de 23,19\% sans licence déclarée, contre 12,66\% avec une licence permissive et 14,62\% avec une licence copyleft. Lorsque le dépôt de référence est un agrégateur, le taux atteint 42,97\%, contre 13,76\% sinon. Nous utilisons la régression pour vérifier ces associations en tenant compte des autres variables.
+\begin{table}[htbp]
+\centering
+\caption{RQ3 : modèle contextuel M4 ($n=12\,956$)}
+\label{tab:rq3}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+Variable & OR & IC 95\% & $p$ \\
+\midrule
+Copyleft & 0,968 & [0,452;2,070] & 0,932 \\
+Non reconnue & 0,814 & [0,524;1,263] & 0,358 \\
+Permissive & 0,693 & [0,489;0,982] & 0,039 \\
+Log étoiles & 0,983 & [0,793;1,220] & 0,880 \\
+Ancienneté & 0,942 & [0,864;1,027] & 0,175 \\
+Agrégateur & 4,239 & [0,731;24,575] & 0,107 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+Avant d'ajouter le statut d'agrégateur (M3), le nombre d'étoiles est positivement associé à la réutilisation (OR=1,128 ; $p=0,017$). Dans M4, ce résultat n'est plus significatif (tableau~\ref{tab:rq3}). Les licences permissives présentent un OR inférieur à 1 par rapport à l'absence de licence, avec une valeur $p$ inférieure à 0,05. Ce résultat doit être nuancé : plusieurs coefficients sont testés et, avec le seuil de 200 contenus pour les agrégateurs, l'intervalle de confiance contient 1.
+
+L'OR des agrégateurs est élevé, mais son intervalle de confiance est très large lorsque les erreurs sont groupées. L'AUC passe de 0,587 (M1) à 0,646 (M4), et le pseudo-$R^2$ de McFadden de 0,019 à 0,072. Le modèle M4 s'ajuste mieux aux données, mais ces résultats sont calculés sur les données utilisées pour construire le modèle, et non sur un échantillon de test indépendant.
+
+Après retrait des grands agrégateurs, il reste 11\,353 contenus, dont 1\,134 réutilisés (9,99\%). Sur les 11\,304 observations complètes, le nombre d'étoiles présente un OR de 1,145 ($p=0,001$) et la licence permissive un OR de 0,549 ($p=0,0001$, valeur arrondie). Lorsque nous choisissons le dépôt le plus ancien comme référence, les étoiles sont aussi positivement associées à la réutilisation (OR=1,357). Retirer les dépôts dont le statut de fork est inconnu change peu les résultats.
+
+\textit{Réponse RQ3 :} les résultats varient selon les dépôts retenus et le choix du dépôt de référence. Dans le modèle principal, la popularité n'est pas significativement associée à la réutilisation. L'association négative des licences permissives est significative dans certains scénarios, mais pas dans tous.
+
+\section{Discussion et menaces à la validité}
+Nos résultats montrent qu'il faut distinguer la présence de copies de l'utilisation réelle des skills. Quelques grands catalogues regroupent beaucoup de fichiers et influencent fortement les taux. La longueur des fichiers est associée à la réutilisation, mais l'effet reste limité. Les résultats liés aux dépôts changent selon les variables et les données retenues. Les modèles des RQ2 et RQ3 sont séparés : ils ne permettent pas de déterminer si les caractéristiques des fichiers et des dépôts sont indépendantes.
+
+\textbf{Validité de construit.} Deux empreintes identiques indiquent un même contenu, mais ne permettent pas de savoir qui l'a copié ni si un agent l'utilise réellement. La normalisation du texte peut rapprocher des instructions utilisées dans des contextes différents. Les seuils et mots-clés ne garantissent pas qu'un dépôt est réellement un agrégateur. Nous testons plusieurs définitions pour limiter ce problème. Les étoiles indiquent la popularité du dépôt, pas celle du skill.
+
+\textbf{Validité interne.} D'autres facteurs non étudiés, comme le domaine du projet ou la visibilité de son propriétaire, peuvent expliquer les associations. Le dépôt de référence n'est pas nécessairement celui où le contenu a été créé. Nous testons un autre choix, celui du dépôt le plus ancien, sans pouvoir établir de causalité. Aucun fork connu n'est identifié dans la base commune, mais 37 dépôts ont un statut inconnu. Nous testons également leur exclusion.
+
+\textbf{Validité statistique.} Les fichiers d'un même dépôt ou propriétaire ne sont pas toujours indépendants. Pour en tenir compte, nous utilisons des erreurs standard groupées dans les régressions et des intervalles bootstrap groupés dans la RQ2. Dans la RQ1, la comparaison du corpus complet à son sous-ensemble reste descriptive. La correction de Holm est appliquée dans la RQ2 mais pas dans la RQ3. Les valeurs $p$ proches de 0,05 dans la RQ3 doivent donc être interprétées avec prudence. Les faibles pseudo-$R^2$ montrent que nos modèles expliquent peu la réutilisation.
+
+\textbf{Validité externe et sélection.} Nous étudions un échantillon officiel et non l'ensemble de GitSkills. Les inventaires tronqués, les métadonnées manquantes et l'exclusion des agrégateurs peuvent modifier les résultats. Nous indiquons le nombre de contenus écartés et recalculons les taux après filtrage. Nous ne pouvons pas généraliser nos résultats à l'ensemble de GitHub.
+
+\section{Conclusion}
+Notre étude montre que le taux de réutilisation dépend beaucoup de la définition choisie. Dans la base commune, 18,39\% des contenus sont présents chez plusieurs propriétaires, contre 9,99\% après retrait des grands agrégateurs. La longueur des fichiers est associée à la réutilisation dans le modèle de la RQ2. Dans la RQ3, les résultats liés aux dépôts changent selon les choix de mesure et de filtrage. Pour aller plus loin, il serait intéressant d'étudier l'ordre chronologique des copies et de distinguer les fichiers copiés de ceux réellement utilisés, notamment à travers les dépendances. Les scripts, résultats et instructions de reproduction sont disponibles dans notre dépôt GitHub~\cite{repo}.
+
+\clearpage
+\begin{thebibliography}{00}
+\bibitem{challenge} MSR 2027, Mining Challenge, \url{https://2027.msrconf.org/track/msr-2027-mining-challenge}.
+\bibitem{dataset} GitSkills Sample, dépôt de données, \url{https://github.com/giuseppedestefanis/gitskills-sample}.
+\bibitem{repo} MSR GitSkills, dépôt de reproduction, \url{https://github.com/LynaBaouche/MSR_gitSkills}.
+\end{thebibliography}
+\end{document}

@@ -59,9 +59,9 @@ Y_s=\begin{cases}1&\text{si }|O_s|\geq 2,\\0&\text{sinon.}\end{cases}
 Le taux est calculé sur les contenus distincts encore présents dans les données. Nous appelons grand agrégateur potentiel un dépôt qui contient plus de 100 contenus distincts. Onze dépôts remplissent cette condition et regroupent 8\,478 occurrences (28,46\%). Nous testons aussi les seuils de 50 et 200. Après avoir retiré ces dépôts, nous recalculons la réutilisation. Les contenus qui disparaissent entièrement du corpus sont exclus du calcul.
 
 \subsection{RQ1 : définitions alternatives}
-La RQ1 utilise directement la base source. Elle garde les occurrences dont les métadonnées ont été collectées, dont l'empreinte est disponible et dont le contenu est non vide après récupération par empreinte. Nous comparons quatre définitions : D1 (au moins deux occurrences identiques), D2 (au moins deux dépôts non-forks), D3 (au moins deux propriétaires de dépôts non-forks) et D4 (comme D3, mais en retirant l'en-tête YAML, en passant le texte en minuscules et en uniformisant les espaces).
+La RQ1 s'appuie sur la base commune complète préparée à partir de l'archive GitSkills (3\,797\,068 occurrences, 1\,877\,937 contenus distincts et 282\,200 dépôts). Nous comparons quatre définitions : D1 (au moins deux occurrences identiques), D2 (au moins deux dépôts non-forks), D3 (au moins deux propriétaires de dépôts non-forks) et D4 (comme D3, mais en retirant l'en-tête YAML, en passant le texte en minuscules et en uniformisant les espaces). Pour éviter des collisions artificielles sur D4, les fichiers dont le corps est vide après retrait de l'en-tête YAML conservent leur empreinte exacte.
 
-Pour cette question, nous utilisons une définition plus large des agrégateurs : au moins dix occurrences, ou au moins cinq occurrences avec un mot-clé indiquant un catalogue dans le nom ou la description du dépôt. Nous testons aussi les seuils de cinq et dix occurrences. Nous comparons les taux avant et après exclusion des agrégateurs, en points de pourcentage. Le test de McNemar compare les définitions successives sur les mêmes occurrences. Le script calcule aussi un khi-deux entre le corpus complet et le corpus filtré. Cependant, ces deux groupes ne sont pas indépendants, car le second fait partie du premier. Nous privilégions donc les différences de taux pour interpréter cette comparaison.
+Nous alignons l'analyse principale des agrégateurs sur le seuil commun de plus de 100 contenus distincts, et évaluons la sensibilité sur des seuils alternatifs (50, 200, 500 et 1\,000 contenus distincts), ainsi que sur un critère hybride (au moins dix occurrences, ou au moins cinq occurrences avec un mot-clé de catalogue dans le nom ou la description du dépôt). Les taux sont calculés à la fois au niveau des occurrences et au niveau des contenus distincts observables afin d'assurer la comparabilité avec les RQ2 et RQ3. Le test de McNemar compare les définitions successives sur les mêmes occurrences, ainsi que le reclassement induit par le recalcul hors agrégateurs. Pour évaluer l'écart entre groupes disjoints, un test du khi-deux et le V de Cramér comparent les occurrences situées dans les agrégateurs à celles situées hors agrégateurs.
 
 \subsection{RQ2 : caractéristiques intrinsèques}
 Nous étudions la longueur du texte, la validité du frontmatter (l'en-tête YAML), la présence de scripts et de références, ainsi que le nombre de fichiers annexes. L'analyse du contenu porte sur 13\,000 skills distincts et celle des annexes sur les 11\,235 inventaires complets. Nous utilisons le khi-deux pour les variables catégorielles et Mann--Whitney pour les variables quantitatives. Le V de Cramér et le delta de Cliff mesurent l'importance des différences observées. Les intervalles bootstrap tiennent compte du regroupement par propriétaire de référence.
@@ -80,25 +80,28 @@ où $L_{sj}$ représente la licence (l'absence de licence est la catégorie de r
 
 \section{Résultats}
 \subsection{RQ1 -- Sensibilité de la mesure}
-Avec le critère hybride, nous identifions 327 dépôts agrégateurs potentiels. Ils représentent 2,76\% des dépôts mais regroupent 48,44\% des occurrences du périmètre RQ1. Le tableau~\ref{tab:rq1} présente les taux de réutilisation. Sur le corpus complet, passer de D1 à D3 réduit le taux de 9,75 points. Passer de D3 à D4 ne l'augmente que de 0,19 point. Retirer les agrégateurs réduit les quatre taux d'environ vingt points.
+Sur le corpus complet, les 2\,829 dépôts contenant plus de 100 contenus distincts représentent exactement 1,00\% des dépôts mais regroupent 2\,060\,863 occurrences, soit 54,28\% du total (contre 53\,573 dépôts, soit 18,98\% et 85,79\% des occurrences, avec le critère hybride). Le tableau~\ref{tab:rq1} présente les taux de réutilisation selon les quatre définitions, au niveau des occurrences et au niveau des contenus distincts observables. Sur le corpus complet, passer de D1 à D3 réduit le taux de 12,41 points sur les occurrences (de 60,77\% à 48,36\%) et de 8,44 points sur les contenus distincts (de 20,69\% à 12,25\%). À l'inverse, passer de D3 à D4 augmente le taux de 4,84 points sur les occurrences (53,20\%) et de 8,64 points sur les contenus distincts (20,89\%), y compris après neutralisation des fichiers à corps vide. Tous les tests de McNemar entre définitions successives sont significatifs ($p < 0,001$).
 \begin{table}[htbp]
 \centering
-\caption{RQ1 : taux au niveau des occurrences (\%)}
+\caption{RQ1 : taux de réutilisation selon la définition et l'exclusion des agrégateurs (> 100 contenus distincts, en \%)}
 \label{tab:rq1}
-\begin{tabular}{lrrr}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrrr}
 \toprule
-Définition & Complet & Hors agr. & Écart (pts) \\
+ & \multicolumn{3}{c}{Occurrences} & \multicolumn{3}{c}{Contenus distincts} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Déf. & Complet & Hors agr. & Écart & Complet & Hors agr. & Écart \\
 \midrule
-D1 & 67,60 & 47,99 & $-19,61$ \\
-D2 & 63,02 & 42,57 & $-20,45$ \\
-D3 & 57,85 & 38,30 & $-19,54$ \\
-D4 & 58,04 & 38,58 & $-19,46$ \\
+D1 & 60,77 & 41,42 & $-19,35$ & 20,69 & 12,77 & $-7,91$ \\
+D2 & 54,72 & 34,97 & $-19,75$ & 16,28 & 9,18 & $-7,10$ \\
+D3 & 48,36 & 29,60 & $-18,76$ & 12,25 & 6,46 & $-5,80$ \\
+D4 & 53,20 & 32,19 & $-21,01$ & 20,89 & 9,71 & $-11,18$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
-Ces taux ne sont pas directement comparables aux 18,39\% de la base commune. Dans la RQ1, nous comptons les occurrences, alors que dans les RQ2 et RQ3, chaque contenu distinct compte une seule fois. La RQ1 utilise également un filtre différent pour les forks.
+L'exclusion des grands agrégateurs (> 100 contenus distincts) laisse 1\,736\,205 occurrences et 1\,166\,032 contenus distincts observables. Elle réduit les taux de 18,76 à 21,01 points sur les occurrences et de 5,80 à 11,18 points sur les contenus distincts. Pour D3, le taux d'occurrences réutilisées atteint 60,98\% dans les agrégateurs contre 33,38\% hors agrégateurs avant recalcul ($V=0,275$ ; $p<0,001$), puis descend à 29,60\% après recalcul (McNemar $p<0,001$). L'analyse de sensibilité confirme une décroissance monotone du taux D3 sur les contenus distincts selon le seuil d'exclusion : 12,25\% sur le corpus complet, 8,38\% (> 1\,000), 7,80\% (> 500), 7,11\% (> 200), 6,46\% (> 100), 5,92\% (> 50) et 4,49\% avec le critère hybride.
 
-\textit{Réponse RQ1 :} la définition de la réutilisation et la présence des agrégateurs changent fortement les taux obtenus. La normalisation du texte a un effet beaucoup plus limité dans notre échantillon.
+\textit{Réponse RQ1 :} la définition de la réutilisation, le choix de l'unité d'analyse (occurrences ou contenus distincts) et la présence des agrégateurs modifient fortement les taux mesurés. À l'échelle du corpus complet, la normalisation du texte et le retrait du frontmatter YAML révèlent aussi une part importante de réutilisation non détectée par la comparaison exacte.
 
 \subsection{RQ2 -- Facteurs intrinsèques}
 La longueur médiane des contenus réutilisés est de 5\,303 caractères, contre 4\,314 pour les autres. Le delta de Cliff est de 0,095 : la différence reste très faible malgré une valeur $p$ ajustée inférieure à 0,001. Le taux de réutilisation est de 20,09\% pour les contenus dont le frontmatter est valide, contre 7,20\% pour les autres ($V=0,112$).

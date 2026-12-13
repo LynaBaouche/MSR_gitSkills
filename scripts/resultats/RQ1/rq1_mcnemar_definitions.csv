@@ -1,0 +1,4 @@
+﻿Comparaison,Delta_occurrences,McNemar_stat,McNemar_p
+D1 vs D2 (effet forks + intra-dépôt),-229831,229829.0,0.0
+D2 vs D3 (effet multi-dépôts même propriétaire),-241543,241541.0,0.0
+D3 vs D4 (effet normalisation texte/YAML),183955,183953.0,0.0

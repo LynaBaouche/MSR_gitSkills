@@ -1,4 +1,9 @@
-Critere,Nb_depots_agregateur,Pct_depots,Nb_skills_agregateur,Pct_skills
-Seuil large (>= 5 skills),526,4.44,15686,52.73
-Critère hybride (>= 10 skills OU >= 5 + mots-clés),327,2.76,14410,48.44
-Seuil strict (>= 10 skills),210,1.77,13679,45.99
+﻿Critere,Nb_depots_agregateur,Pct_depots,Nb_skills_agregateur,Pct_skills
+Seuil large (>= 5 occurrences),86484,30.65,3473238,91.47
+Seuil strict (>= 10 occurrences),46324,16.42,3209044,84.51
+Critère hybride RQ1 (>= 10 occ. OU >= 5 + mots-clés),53573,18.98,3257323,85.79
+Seuil commun sensibilité (> 50 contenus distincts),6377,2.26,2347819,61.83
+Seuil commun principal (> 100 contenus distincts),2829,1.0,2060863,54.28
+Seuil commun sensibilité (> 200 contenus distincts),1288,0.46,1794383,47.26
+Seuil haut sensibilité (> 500 contenus distincts),560,0.2,1509867,39.76
+Seuil extrême sensibilité (> 1000 contenus distincts),249,0.09,1259029,33.16

@@ -1,0 +1,8 @@
+﻿Perimetre,Nb_occurrences,Nb_uniques_observables,D3_occ_pct,D4_occ_pct,D3_uniques_pct,D4_uniques_pct
+Corpus complet (aucune exclusion),3797068,1877937,48.36,53.2,12.25,20.89
+Hors agrégateurs (> 1000 contenus),2538039,1447703,39.76,43.23,8.38,13.64
+Hors agrégateurs (> 500 contenus),2287201,1373978,36.06,39.23,7.8,12.23
+Hors agrégateurs (> 200 contenus),2002685,1281436,32.68,35.62,7.11,11.05
+Hors agrégateurs (> 100 contenus — principal),1736205,1166032,29.6,32.19,6.46,9.71
+Hors agrégateurs (> 50 contenus),1449249,1017128,26.98,29.17,5.92,8.64
+Hors agrégateurs (critère hybride RQ1),539745,440140,18.29,19.82,4.49,6.23

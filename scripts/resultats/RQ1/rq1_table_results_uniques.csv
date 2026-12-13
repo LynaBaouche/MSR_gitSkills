@@ -1,0 +1,5 @@
+﻿Definition,Uniques_complet_n,Uniques_complet_N,Uniques_complet_pct,Uniques_hors_agg100_n,Uniques_hors_agg100_N,Uniques_hors_agg100_pct,Ecart_pts
+D1: Copie brute (tout inclus),388496,1877937,20.69,148959,1166032,12.77,-7.91
+D2: Inter-dépôts (hors forks),305742,1877937,16.28,107024,1166032,9.18,-7.1
+D3: Inter-propriétaires (exact),230127,1877937,12.25,75290,1166032,6.46,-5.8
+D4: Inter-propriétaires (normalisé),392329,1877937,20.89,113274,1166032,9.71,-11.18

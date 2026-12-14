@@ -12,8 +12,8 @@
 \IEEEauthorblockA{Master 2 MIAGE, Université Paris Nanterre, France}}
 \maketitle
 \begin{abstract}
-
-Les fichiers \texttt{SKILL.md} contiennent des instructions pour les agents IA. Dans cette étude, nous cherchons à savoir comment ces fichiers sont réutilisés sur GitHub. Nous analysons un échantillon de 29\,786 occurrences et 13\,000 contenus distincts. Nous étudions trois aspects : la façon de mesurer la réutilisation, les caractéristiques des fichiers et celles des dépôts. Parmi les contenus distincts, 18,39\% sont présents chez plusieurs propriétaires. Ce taux passe à 9,99\% lorsque les grands dépôts agrégateurs sont retirés et que la réutilisation est recalculée. Les fichiers plus longs sont davantage associés à la réutilisation. En revanche, dans le modèle principal de la RQ3, le nombre d'étoiles du dépôt n'est pas significativement associé à la réutilisation. Notre étude mesure la présence de copies, et non leur utilisation réelle par les agents IA.
+Les fichiers \texttt{SKILL.md} contiennent des instructions pour les agents IA. Dans cette étude, nous cherchons à savoir comment ces fichiers sont réutilisés sur GitHub. Nous analysons le corpus complet GitSkills, composé de 3\,797\,068 occurrences, 1\,877\,937 contenus distincts et 282\,200 dépôts. Nous étudions trois aspects : la sensibilité de la mesure de réutilisation, les caractéristiques des fichiers et celles des dépôts. Parmi les contenus distincts, 12,27\% sont présents chez plusieurs propriétaires. Ce taux chute à 6,49\% lorsque les grands dépôts agrégateurs (> 100 contenus distincts) sont retirés et que la réutilisation est recalculée, tandis que la normalisation du texte sans en-tête YAML porte le taux exact hors forks de 12,25\% à 20,89\%. % À confirmer après réexécution de RQ2 et RQ3 sur le corpus complet :
+Les fichiers plus longs sont davantage associés à la réutilisation. En revanche, dans le modèle principal de la RQ3, le nombre d'étoiles du dépôt n'est pas significativement associé à la réutilisation. Notre étude mesure la présence de copies, et non leur utilisation réelle par les agents IA.
 \end{abstract}
 \begin{IEEEkeywords}
 GitSkills, réutilisation, GitHub, agents IA, mining software repositories
@@ -22,7 +22,7 @@ GitSkills, réutilisation, GitHub, agents IA, mining software repositories
 \section{Introduction}
 Les agents IA peuvent suivre des instructions enregistrées dans des fichiers Markdown. Sur GitHub, un même fichier peut se retrouver dans plusieurs dépôts. Cela ne signifie pas toujours qu'il a été adopté par plusieurs utilisateurs : un propriétaire peut avoir plusieurs dépôts, un dépôt peut être copié (fork), ou un catalogue peut regrouper de nombreux skills. Il est donc important de préciser ce que nous appelons réutilisation avant de la mesurer.
 
-Dans le cadre du MSR 2027 Mining Challenge~\cite{challenge}, nous utilisons l'échantillon GitSkills~\cite{dataset}. Nous souhaitons comprendre comment les choix de mesure, les caractéristiques des fichiers et celles des dépôts sont liés à la réutilisation. Nous avons défini trois questions de recherche :
+Dans le cadre du MSR 2027 Mining Challenge~\cite{challenge}, nous utilisons l'échantillon GitSkills~\cite{dataset} dans un premier temps, puis le datasets complet que nous avons importé depuis HuggingFace~\cite{fulldataset}. Nous souhaitons comprendre comment les choix de mesure, les caractéristiques des fichiers et celles des dépôts sont liés à la réutilisation. Nous avons défini trois questions de recherche :
 \begin{itemize}
 \item \textbf{RQ1 :} Dans quelle mesure les définitions de la réutilisation et les dépôts agrégateurs influencent-ils son estimation ?
 \item \textbf{RQ2 :} Quelles caractéristiques du contenu et de la composition des skills sont associées à leur réutilisation entre propriétaires distincts ?
@@ -163,7 +163,7 @@ Nos résultats montrent qu'il faut distinguer la présence de copies de l'utilis
 
 \textbf{Validité interne.} D'autres facteurs non étudiés, comme le domaine du projet ou la visibilité de son propriétaire, peuvent expliquer les associations. Le dépôt de référence n'est pas nécessairement celui où le contenu a été créé. Nous testons un autre choix, celui du dépôt le plus ancien, sans pouvoir établir de causalité. Aucun fork connu n'est identifié dans la base commune, mais 37 dépôts ont un statut inconnu. Nous testons également leur exclusion.
 
-\textbf{Validité statistique.} Les fichiers d'un même dépôt ou propriétaire ne sont pas toujours indépendants. Pour en tenir compte, nous utilisons des erreurs standard groupées dans les régressions et des intervalles bootstrap groupés dans la RQ2. Dans la RQ1, la comparaison du corpus complet à son sous-ensemble reste descriptive. La correction de Holm est appliquée dans la RQ2 mais pas dans la RQ3. Les valeurs $p$ proches de 0,05 dans la RQ3 doivent donc être interprétées avec prudence. Les faibles pseudo-$R^2$ montrent que nos modèles expliquent peu la réutilisation.
+\textbf{Validité statistique.} Les fichiers d'un même dépôt ou propriétaire ne sont pas toujours indépendants. Pour en tenir compte, nous utilisons des erreurs standard groupées dans les régressions et des intervalles bootstrap groupés dans la RQ2. Dans la RQ1, pour éviter de comparer des groupes chevauchants, nous utilisons un test du khi-deux accompagné du $V$ de Cramér entre les occurrences situées dans les agrégateurs et celles situées hors agrégateurs, et un test apparié de McNemar pour évaluer le reclassement induit par le recalcul hors agrégateurs. La correction de Holm est appliquée dans la RQ2 mais pas dans la RQ3. Les valeurs $p$ proches de 0,05 dans la RQ3 doivent donc être interprétées avec prudence. Les faibles pseudo-$R^2$ montrent que nos modèles expliquent peu la réutilisation.
 
 \textbf{Validité externe et sélection.} Nous étudions un échantillon officiel et non l'ensemble de GitSkills. Les inventaires tronqués, les métadonnées manquantes et l'exclusion des agrégateurs peuvent modifier les résultats. Nous indiquons le nombre de contenus écartés et recalculons les taux après filtrage. Nous ne pouvons pas généraliser nos résultats à l'ensemble de GitHub.
 
@@ -175,5 +175,7 @@ Notre étude montre que le taux de réutilisation dépend beaucoup de la défini
 \bibitem{challenge} MSR 2027, Mining Challenge, \url{https://2027.msrconf.org/track/msr-2027-mining-challenge}.
 \bibitem{dataset} GitSkills Sample, dépôt de données, \url{https://github.com/giuseppedestefanis/gitskills-sample}.
 \bibitem{repo} MSR GitSkills, dépôt de reproduction, \url{https://github.com/LynaBaouche/MSR_gitSkills}.
+\bibitem{fulldataset} GitSkills: A Dataset of Agent Skills on GitHub
+\url{https://huggingface.co/datasets/mvaccargiu/gitskills}
 \end{thebibliography}
 \end{document}

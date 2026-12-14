@@ -16,8 +16,22 @@ from statsmodels.stats.proportion import proportion_confint
 
 from rq3_commun import construire_table, RQ3_DIR, ORDRE_LICENCES, LABELS_ETOILES
 
+print("Chargement du dataset complet...", flush=True)
+
 t = construire_table()
-t.drop(columns=["discovered_at"]).to_csv(RQ3_DIR / "rq3_table_analyse.csv", index=False)
+
+print(f"Chargement terminé : {len(t):,} contenus", flush=True)
+
+colonnes_export = [
+    c for c in t.columns if c != "discovered_at"
+]
+
+t.to_csv(
+    RQ3_DIR / "rq3_table_analyse.csv",
+    columns=colonnes_export,
+    index=False,
+    chunksize=50000
+)
 
 print("=== 0. TABLE D'ANALYSE ===")
 print(f"Contenus distincts : {len(t)}")
@@ -33,9 +47,11 @@ manq = pd.DataFrame({
         t["fork_inconnu"].sum(),
     ],
 })
-complet = t.dropna(subset=["licence_cat", "log_etoiles", "anciennete_ans"])
+nb_complets = t[
+    ["licence_cat", "log_etoiles", "anciennete_ans"]
+].notna().all(axis=1).sum()
 print(manq.to_string(index=False))
-print(f"Cas complets pour la régression : {len(complet)}")
+print(f"Cas complets pour la régression : {nb_complets}")
 manq.to_csv(RQ3_DIR / "rq3_donnees_manquantes.csv", index=False)
 
 
@@ -71,7 +87,7 @@ lignes = []
 
 
 def chi2_cramer(var):
-    d = t.dropna(subset=[var])
+    d = t[[var, "reutilise"]].dropna(subset=[var])
     ct = pd.crosstab(d[var], d["reutilise"])
     chi2, p, ddl, _ = chi2_contingency(ct)
     v = np.sqrt(chi2 / (ct.values.sum() * (min(ct.shape) - 1)))
@@ -88,7 +104,7 @@ for var, nom in [("licence_cat", "Licence (4 catégories)"),
 
 
 def mann_whitney_cliff(var):
-    d = t.dropna(subset=[var])
+    d = t[[var, "reutilise"]].dropna(subset=[var])
     x = d.loc[d["reutilise"] == 1, var]
     y = d.loc[d["reutilise"] == 0, var]
     u, p = mannwhitneyu(x, y, alternative="two-sided")

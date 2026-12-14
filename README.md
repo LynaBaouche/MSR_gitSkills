@@ -303,7 +303,23 @@ L'ensemble des scripts de la RQ2 a été réexécuté après régénération de 
 
 ### 6.4. Analyse de la RQ3 : Facteurs contextuels et popularité
 
-L'analyse étudie l'association entre la réutilisation des skills, la licence et la popularité du dépôt de référence, en contrôlant son ancienneté et son statut d'agrégateur potentiel.
+L'analyse étudie l'association entre la réutilisation des skills,
+la licence et la popularité du dépôt de référence, en contrôlant
+son ancienneté et son statut d'agrégateur potentiel.
+
+#### Population d'analyse
+
+L'analyse repose sur le corpus complet GitSkills, à partir de la
+base commune `cleaned_skills_full.db`, utilisée en lecture seule.
+
+| Indicateur | Effectif |
+|---|---:|
+| Contenus distincts | 1 877 937 |
+| Contenus réutilisés | 230 351 |
+| Contenus non réutilisés | 1 647 586 |
+| Taux de réutilisation | 12,27 % |
+| Observations complètes pour la régression | 1 871 764 |
+| Dépôts de référence dans la régression | 241 346 |
 
 #### Exécution
 
@@ -314,37 +330,89 @@ python scripts/RQ3/01_descriptif_tests.py
 python scripts/RQ3/02_regression.py
 python scripts/RQ3/03_sensibilite.py
 python scripts/RQ3/04_figures.py
-```
 
-Le module `rq3_commun.py` contient les fonctions communes de chargement des données et de construction des variables d'analyse. Il utilise la base commune cleaned_skills.db en lecture seule.
+#### Description des scripts
 
 | Script | Fonction |
 |---|---|
-| `rq3_commun.py` | Construction de la table d'analyse |
+| `rq3_commun.py` | Chargement des données et construction des variables |
 | `01_descriptif_tests.py` | Statistiques descriptives et tests bivariés |
-| `02_regression.py` | Régressions logistiques et contrôle de la multicolinéarité |
+| `02_regression.py` | Régressions logistiques et calcul des VIF |
 | `03_sensibilite.py` | Analyses de sensibilité |
 | `04_figures.py` | Génération des graphiques |
 
-#### Méthodes statistiques
+Les indicateurs principaux sont lus directement depuis la table
+`skills`. Les analyses nécessitant un nouveau calcul de la
+diffusion sont effectuées en SQL afin de limiter la consommation
+de mémoire.
 
 #### Méthodes statistiques
 
 - Test du Khi-deux et V de Cramér pour les variables catégorielles.
 - Test de Mann-Whitney et delta de Cliff pour les variables quantitatives.
-- Régression logistique avec erreurs standard groupées par dépôt de référence.
-- Estimation des odds ratios et de leurs intervalles de confiance à 95 %.
-- Analyses de sensibilité selon les seuils d'agrégation, la définition de la réutilisation, le choix du dépôt de référence et la mesure de popularité.
-- Recalcul des indicateurs de réutilisation après exclusion des agrégateurs et, dans un scénario distinct, après restriction aux dépôts non-forks connus.
-- Sélection d'une nouvelle occurrence représentative lorsque le représentant initial est exclu mais que le contenu reste observable.
+- Transformation logarithmique du nombre d'étoiles avec `log1p`.
+- Régressions logistiques avec erreurs standard groupées par dépôt.
+- Estimation des odds ratios et des intervalles de confiance à 95 %.
+- Diagnostic de multicolinéarité par les VIF.
 
-L'analyse descriptive porte sur 13 000 contenus distincts. La régression utilise 12 956 observations complètes.
+#### Modèles de régression
+
+| Modèle | Variables explicatives |
+|---|---|
+| M1 | Licence |
+| M2 | Licence et popularité |
+| M3 | Licence, popularité et ancienneté |
+| M4 | Licence, popularité, ancienneté et agrégateur |
+
+Les quatre modèles utilisent les mêmes 1 871 764 observations
+complètes afin de permettre leur comparaison.
+
+#### Analyses de sensibilité
+
+| Scénario | Description |
+|---|---|
+| S0 | Modèle principal, seuil agrégateur > 100 |
+| S1 | Seuil agrégateur > 50 |
+| S2 | Seuil agrégateur > 200 |
+| S3 | Exclusion des agrégateurs et recalcul de la réutilisation |
+| S4 | Réutilisation entre au moins deux dépôts |
+| S5 | Dépôt de référence le plus ancien |
+| S6 | Conservation des non-forks connus |
+| S7 | Popularité mesurée par le nombre de forks |
+| S8 | Erreurs standard non groupées |
+| S9 | Seuil agrégateur > 500 |
+| S10 | Seuil agrégateur > 1 000 |
+
+Les indicateurs de réutilisation sont recalculés lorsque la
+population d'occurrences change. Un nouveau représentant est
+sélectionné lorsque le représentant initial est exclu mais que
+le contenu reste observable.
+
+#### Principaux résultats
+
+Dans le modèle principal M4, le statut d'agrégateur est la seule
+variable significativement associée à la réutilisation au seuil
+de 5 % (OR = 1,948 ; IC 95 % [1,403 ; 2,706]).
+
+La licence, la popularité et l'ancienneté ne présentent pas
+d'association statistiquement significative dans ce modèle.
+
+L'association avec les agrégateurs reste positive pour les
+différents seuils étudiés, mais n'est plus significative pour
+les seuils de 500 et 1 000 contenus.
+
+Ces résultats décrivent des associations et ne permettent pas
+d'établir des relations de causalité.
+
 #### Fichiers générés
 
-Les résultats statistiques sont enregistrés dans `scripts/resultats/RQ3/` et les graphiques dans `figures/`, aux formats PNG et PDF.
+Les résultats statistiques sont enregistrés dans
+`scripts/resultats/RQ3/` et les graphiques dans `figures/`,
+aux formats PNG et PDF.
 
-La table détaillée `rq3_table_analyse.csv` est générée localement et n'est pas versionnée.
+La table détaillée `rq3_table_analyse.csv`, lorsqu'elle est
+exportée localement, n'est pas versionnée.
 
-
+---
 ## 7. Utilisation de l'intelligence artificielle
 

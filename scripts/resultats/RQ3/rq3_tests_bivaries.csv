@@ -1,6 +1,6 @@
 Test,Variable,Statistique,ddl,p_value,Taille_effet,Mesure_effet,n,Mediane_reutilises,Mediane_non_reutilises
-Chi-2,Licence (4 catégories),232.28,3.0,4.450096152064834e-50,0.1337,V de Cramér,12995,,
-Chi-2,Licence présente vs absente,230.74,1.0,4.1133024440667694e-52,0.1333,V de Cramér,12995,,
-Chi-2,Dépôt de référence agrégateur,984.19,1.0,4.8979416145452836e-216,0.2751,V de Cramér,13000,,
-Mann-Whitney,Étoiles,13297328.5,,0.00010257101322315302,0.0493,Delta de Cliff,12995,2.0,1.0
-Mann-Whitney,Ancienneté (années),10958558.5,,2.2495933121561912e-23,-0.1304,Delta de Cliff,12956,0.24890948932100349,0.30511450096845133
+Chi-2,Licence (4 catégories),930.11,3.0,2.6010701193457054e-201,0.0223,V de Cramér,1877158,,
+Chi-2,Licence présente vs absente,554.68,1.0,1.2067076797330108e-122,0.0172,V de Cramér,1877158,,
+Chi-2,Dépôt de référence agrégateur,26477.03,1.0,0.0,0.1187,V de Cramér,1877937,,
+Mann-Whitney,Étoiles,190797268840.0,,4.345473081670618e-07,0.0062,Delta de Cliff,1877158,1.0,1.0
+Mann-Whitney,Ancienneté (années),187793448508.5,,0.008725168487057006,-0.0034,Delta de Cliff,1871764,0.30317858777144013,0.3079826428601985

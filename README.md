@@ -21,20 +21,26 @@ Notre étude analyse les mécanismes de duplication, de diffusion et d'adoption 
 
 ```text
 MSR_gitSkills/
-├── data/
+├── Data/
 │   ├── agent_skills_sample.db   # Échantillon officiel
-│   └── cleaned_skills.db        # Base commune préparée
+│   ├── cleaned_skills.db        # Base préparée de l'échantillon
+│   └── cleaned_skills_full.db   # Base préparée du corpus complet
 ├── scripts/
 │   ├── project_config.py        # Configuration des chemins
 │   ├── exploration.py           # Exploration des données
 │   ├── qualite_donnees.py       # Audit de la qualité
-│   ├── analyse_agregateurs.py   # Analyse des seuils de concentration
-│   ├── preparation_donnees.py   # Préparation commune
+│   ├── analyse_agregateurs.py
+│   ├── preparation_donnees.py
+│   ├── preparation_donnees_full.py
+│   ├── verifier_base_full.py
+│   ├── analyse_agregateurs_full.py
 │   ├── RQ1/                    # Analyse de la RQ1
 │   ├── RQ2/                    # Analyse de la RQ2
 │   ├── RQ3/                    # Analyse de la RQ3
 │   └── resultats/
 │       ├── bilan_preparation.csv
+│       ├── bilan_preparation_full.csv
+│       ├── audit_full/
 │       ├── RQ1/
 │       ├── RQ2/
 │       └── RQ3/
@@ -45,18 +51,25 @@ MSR_gitSkills/
 ```
 ## 3. Données utilisées
 
-L'étude repose sur l'échantillon officiel GitSkills du MSR 2027 Mining Challenge.
+L'étude repose sur le dataset officiel GitSkills du MSR 2027 Mining Challenge.
 
-**Source :** [GitSkills Sample](https://github.com/giuseppedestefanis/gitskills-sample)
+Une première phase exploratoire a été réalisée sur l'échantillon officiel afin de comprendre la structure des données, de vérifier leur qualité et de développer les scripts d'analyse. Les analyses finales ont ensuite été réalisées sur le corpus complet.
 
-| Indicateur | Effectif |
-|---|---:|
-| Occurrences de fichiers SKILL.md | 29 786 |
-| Contenus distincts | 13 000 |
-| Dépôts GitHub | 11 841 |
-| Propriétaires distincts | 10 786 |
+**Sources :**
 
-La base source est conservée en lecture seule. Les transformations sont réalisées dans une base SQLite distincte, `cleaned_skills.db`.
+- [GitSkills Sample](https://github.com/giuseppedestefanis/gitskills-sample)
+- [GitSkills — Corpus complet](https://huggingface.co/datasets/mvaccargiu/gitskills)
+
+| Indicateur | Échantillon préparé | Corpus complet préparé |
+|---|---:|---:|
+| Occurrences de fichiers SKILL.md | 29 786 | 3 797 068 |
+| Contenus distincts | 13 000 | 1 877 937 |
+| Dépôts GitHub | 11 841 | 282 200 |
+| Propriétaires distincts | 10 786 | 195 841 |
+
+Les transformations sont réalisées dans deux bases SQLite distinctes : `cleaned_skills.db` pour l'échantillon et `cleaned_skills_full.db` pour le corpus complet.
+
+Les bases préparées sont utilisées en lecture seule lors des analyses statistiques.
 
 ---
 
@@ -77,25 +90,29 @@ La RQ1 étudie la sensibilité des estimations aux différentes définitions de 
 ### 5.1. Sélection des contenus
 
 - Conservation d'une occurrence représentative par contenu distinct pour les analyses au niveau du contenu.
-- Conservation de toutes les occurrences pour mesurer la diffusion entre dépôts et propriétaires.
+- Conservation de toutes les occurrences des contenus retenus pour mesurer la diffusion entre dépôts et propriétaires.
 - Inclusion des contenus vérifiés (`content_sha_ok = 1`) et réparés (`content_sha_ok = 2`).
 - Vérification de l'unicité des identifiants et de l'intégrité référentielle.
 
-Les **13 000 contenus distincts** et les **29 786 occurrences** ont été conservés, dont 151 contenus réparés.
+Après préparation du corpus complet, la base d'analyse contient **1 877 937 contenus distincts** et **3 797 068 occurrences**, dont 1 851 133 contenus vérifiés et 26 804 contenus réparés.
 
 ### 5.2. Identification des agrégateurs potentiels
 
-Un dépôt est considéré comme un agrégateur potentiel lorsqu'il contient strictement plus de **100 contenus distincts** dans l'échantillon.
+Un dépôt est considéré comme un agrégateur potentiel lorsqu'il contient strictement plus de **100 contenus distincts**.
 
-Ce seuil se situe au-delà du 99,9e percentile de la distribution du nombre de contenus distincts par dépôt.
+Ce seuil a initialement été étudié sur l'échantillon, puis réévalué sur le corpus complet. Dans le corpus complet, le 99e percentile du nombre de contenus distincts par dépôt est égal à 101.
 
-Onze dépôts répondent à ce critère et concentrent 28,46 % des occurrences.
+| Seuil | Nombre de dépôts | Part des occurrences |
+|---|---:|---:|
+| > 50 | 6 377 | 61,83 % |
+| > 100 | 2 829 | 54,28 % |
+| > 200 | 1 288 | 47,26 % |
+| > 500 | 560 | 39,76 % |
+| > 1 000 | 249 | 33,16 % |
 
-Les seuils alternatifs de 50 et 200 contenus distincts sont utilisés pour les analyses de sensibilité.
+Cette classification repose sur le volume de contenus observés et ne constitue pas une preuve de l'activité réelle d'agrégation du dépôt.
 
-Cette classification repose sur le volume observé dans l'échantillon et ne constitue pas une preuve de l'activité réelle d'agrégation du dépôt.
-
-Les agrégateurs potentiels sont conservés dans l'analyse principale. Leur exclusion fait l'objet d'analyses de sensibilité avec recalcul des indicateurs de réutilisation.
+Les agrégateurs potentiels sont conservés dans l'analyse principale de la RQ2. Leur exclusion fait l'objet d'analyses de sensibilité avec recalcul des indicateurs de réutilisation.
 
 Les contenus qui ne sont plus observables après exclusion ne sont pas assimilés à des contenus non réutilisés.
 
@@ -105,33 +122,29 @@ Les données manquantes ne font pas l'objet d'une imputation systématique. Les 
 
 **Concernant la composition des skills :**
 
-- 11 235 compositions complètes ;
-- 1 755 compositions tronquées ;
-- 10 compositions non collectées.
+- 1 624 152 compositions complètes ;
+- 252 250 compositions tronquées ;
+- 1 535 compositions non collectées.
 
 Les analyses principales portant sur la composition utilisent uniquement les compositions complètes.
 
 **Concernant l'ancienneté du dépôt de référence :**
 
-- 5 dates de création manquantes ;
-- 39 incohérences chronologiques ;
-- 44 anciennetés non calculables.
-
-Les anciennetés non calculables sont conservées comme valeurs manquantes.
+Les dates manquantes et les incohérences chronologiques sont traitées comme des valeurs manquantes. Les exclusions correspondantes sont réalisées lors des analyses nécessitant cette variable.
 
 **Concernant les forks :**
 
-Aucun fork n'a été identifié dans l'échantillon, mais 37 dépôts présentent un statut de fork inconnu. Ces dépôts sont conservés dans l'analyse principale et leur exclusion est étudiée séparément.
+Les occurrences associées à des dépôts dont le statut de fork est inconnu sont conservées dans l'analyse principale de la RQ2. Une analyse de sensibilité est réalisée en conservant uniquement les occurrences associées à des dépôts identifiés comme non-forks.
 
 ### 5.4. Base commune
 
-La base `cleaned_skills.db` contient trois tables :
+La base `cleaned_skills_full.db` contient trois tables :
 
 | Table | Unité d'observation | Lignes |
 |---|---|---:|
-| `repositories` | Dépôt GitHub | 11 841 |
-| `occurrences` | Occurrence d'un fichier SKILL.md | 29 786 |
-| `skills` | Contenu distinct | 13 000 |
+| `repositories` | Dépôt GitHub | 282 200 |
+| `occurrences` | Occurrence d'un fichier SKILL.md | 3 797 068 |
+| `skills` | Contenu distinct | 1 877 937 |
 
 Les caractéristiques de composition et les métadonnées contextuelles sont associées à l'occurrence représentative. Le dépôt de référence ne doit pas être interprété comme le dépôt d'origine du contenu.
 
@@ -157,7 +170,9 @@ python -m pip install -r requirements.txt
 
 ### 6.2. Préparation des données
 
-Télécharger l'échantillon officiel GitSkills, extraire la base `agent_skills_sample.db` et la placer dans le répertoire `data/`.
+#### Phase 1 — Exploration de l'échantillon
+
+Télécharger l'échantillon officiel GitSkills, extraire la base `agent_skills_sample.db` et la placer dans le répertoire `Data/`.
 
 Depuis la racine du projet, exécuter :
 
@@ -168,16 +183,35 @@ python scripts/analyse_agregateurs.py
 python scripts/preparation_donnees.py
 ```
 
-Le script de préparation génère automatiquement :
+Cette première phase génère :
 
-- `data/cleaned_skills.db`
+- `Data/cleaned_skills.db`
 - `scripts/resultats/bilan_preparation.csv`
 
-Des contrôles d'unicité, de conservation des effectifs, de cohérence des indicateurs et d'intégrité SQLite sont exécutés avant la validation de la base commune.
+#### Phase 2 — Préparation du corpus complet
+
+Le corpus complet est accessible au format Parquet sur Hugging Face.
+
+La préparation repose sur DuckDB afin de limiter la consommation de mémoire lors du traitement des données.
+
+Depuis la racine du projet, exécuter :
+
+```bash
+python scripts/preparation_donnees_full.py
+python scripts/verifier_base_full.py
+python scripts/analyse_agregateurs_full.py
+```
+
+La base commune utilisée pour les analyses finales est :
+
+- `Data/cleaned_skills_full.db`
+
+Les résultats des vérifications sont enregistrés dans :
+
+- `scripts/resultats/bilan_preparation_full.csv`
+- `scripts/resultats/audit_full/`
 
 Les fichiers de bases de données ne sont pas versionnés sur GitHub.
-
----
 
 ### 6.3. Analyse de la RQ2 : Caractéristiques du contenu et de la composition
 
@@ -185,14 +219,14 @@ L'analyse étudie les associations entre les caractéristiques des skills et leu
 
 #### Populations d'analyse
 
-Deux populations sont construites à partir de la table `skills` de la base commune `cleaned_skills.db`.
+Deux populations sont construites à partir de la table `skills` de la base commune `cleaned_skills_full.db`, utilisée en lecture seule.
 
 | Population | Effectif | Réutilisés | Non réutilisés |
 |---|---:|---:|---:|
-| Contenu | 13 000 | 2 391 | 10 609 |
-| Composition complète | 11 235 | 2 175 | 9 060 |
+| Contenu | 1 877 937 | 230 351 | 1 647 586 |
+| Composition complète | 1 624 152 | 196 527 | 1 427 625 |
 
-Les 1 765 contenus dont la composition est incomplète sont exclus des analyses principales de composition, mais conservés dans les analyses du contenu.
+Les 253 785 contenus dont la composition est incomplète sont exclus des analyses principales de composition, mais conservés dans les analyses du contenu.
 
 Un diagnostic de sélection compare les populations de composition complète et incomplète.
 
@@ -201,7 +235,7 @@ Un diagnostic de sélection compare les populations de composition complète et 
 | Variable | Description |
 |---|---|
 | `body_chars` | Taille du contenu en caractères |
-| `frontmatter_valid` | Validité du frontmatter YAML |
+| `frontmatter_valid` | Validité syntaxique du frontmatter YAML |
 | `has_scripts` | Présence de scripts |
 | `has_references` | Présence de références |
 | `sibling_count` | Nombre de fichiers annexes |
@@ -217,19 +251,27 @@ python scripts/RQ2/analyse_descriptive.py
 python scripts/RQ2/visualisations.py
 python scripts/RQ2/tests_statistiques.py
 python scripts/RQ2/analyse_multivariee.py
+python scripts/RQ2/visualisations_multivariees.py
 python scripts/RQ2/analyse_sensibilite.py
+python scripts/RQ2/comparaison_sample_full.py
 ```
+
+Les scripts utilisent des requêtes SQL, des agrégations et des traitements par blocs afin de limiter la consommation de mémoire.
+
+Le dernier script nécessite également la présence de la base préparée de l'échantillon `cleaned_skills.db`.
 
 #### Description des scripts
 
 | Script | Fonction |
 |---|---|
-| `preparation.py` | Construction des populations d'analyse et diagnostic du biais de sélection |
+| `preparation.py` | Construction des populations et diagnostic de sélection |
 | `analyse_descriptive.py` | Statistiques descriptives et comparaison des groupes |
-| `visualisations.py` | Génération des graphiques |
+| `visualisations.py` | Génération des graphiques descriptifs |
 | `tests_statistiques.py` | Tests bivariés, tailles d'effet, correction de Holm et bootstrap par propriétaire |
-| `analyse_multivariee.py` | Régressions logistiques, diagnostic de multicolinéarité et de linéarité du logit |
-| `analyse_sensibilite.py` | Évaluation de la robustesse des associations selon différents scénarios |
+| `analyse_multivariee.py` | Régressions logistiques et diagnostics statistiques |
+| `visualisations_multivariees.py` | Visualisation des probabilités estimées par les modèles quadratiques |
+| `analyse_sensibilite.py` | Évaluation de la robustesse des associations |
+| `comparaison_sample_full.py` | Vérification de la concordance entre l'échantillon et le corpus complet |
 
 #### Méthodes statistiques
 
@@ -241,17 +283,22 @@ python scripts/RQ2/analyse_sensibilite.py
 - Estimation des odds ratios et de leurs intervalles de confiance individuels à 95 %.
 - Diagnostic de multicolinéarité par corrélations de Spearman et VIF.
 - Transformation logarithmique des variables quantitatives avec `log1p`.
-- Diagnostic de linéarité du logit par introduction de termes quadratiques.
+- Diagnostic de linéarité du logit et estimation complémentaire de modèles quadratiques.
+- Tests de Wald conjoints pour les variables quantitatives introduites sous forme quadratique.
+
+Les logarithmes décimaux des p-values sont également calculés pour éviter les problèmes de représentation numérique des valeurs extrêmement faibles.
 
 #### Modèles de régression
 
 | Modèle | Variables explicatives | Effectif |
 |---|---|---:|
-| M1 contenu | Taille du contenu et validité YAML | 13 000 |
-| M1 composition complète | Taille du contenu et validité YAML | 11 235 |
-| M2 complet | Taille, validité YAML, scripts, références et fichiers annexes | 11 235 |
+| M1 contenu | Taille du contenu et validité YAML | 1 877 937 |
+| M1 composition complète | Taille du contenu et validité YAML | 1 624 152 |
+| M2 complet | Taille, validité YAML, scripts, références et fichiers annexes | 1 624 152 |
 
 L'estimation de M1 sur les deux populations permet de distinguer les différences liées à la sélection des observations de celles liées à l'introduction des variables de composition.
+
+Des modèles quadratiques complémentaires permettent d'étudier les associations non linéaires des variables quantitatives avec la réutilisation.
 
 #### Analyse de sensibilité
 
@@ -267,25 +314,42 @@ L'estimation de M1 sur les deux populations permet de distinguer les différence
 
 Les indicateurs de réutilisation sont recalculés après exclusion des occurrences concernées. Les caractéristiques du contenu et de la composition restent celles de l'occurrence représentative initiale.
 
-Les sept scénarios conduisent à l'estimation de 13 modèles et de 47 coefficients d'intérêt. La correction de Holm est appliquée séparément pour chaque combinaison de scénario et de modèle.
+Les sept scénarios conduisent à l'estimation de 26 modèles : 13 modèles linéaires dans le logit et 13 modèles quadratiques.
+
+La correction de Holm est appliquée séparément pour chaque combinaison de scénario et de modèle.
+
+#### Comparaison entre l'échantillon et le corpus complet
+
+Une vérification complémentaire compare les 13 000 contenus de l'échantillon avec les contenus correspondants du corpus complet.
+
+Les caractéristiques étudiées dans la RQ2, les représentants et les indicateurs principaux de réutilisation sont concordants pour les contenus communs.
+
+Des différences sont observées dans la classification des agrégateurs potentiels, car celle-ci dépend du nombre de contenus observés dans chaque corpus.
+
+Cette comparaison constitue un contrôle de cohérence des données et non une validation sur un échantillon indépendant.
 
 #### Fichiers générés
 
 Les résultats statistiques sont enregistrés dans `scripts/resultats/RQ2/`.
 
-Les principales catégories de résultats sont :
+Les principaux fichiers de résultats sont :
 
-- Bilans des populations et diagnostics de sélection.
-- Statistiques descriptives.
-- Tests statistiques et tailles d'effet.
-- Intervalles de confiance du bootstrap.
-- Diagnostics de régression.
-- Odds ratios ajustés.
-- Résultats des analyses de sensibilité.
+| Fichier | Contenu |
+|---|---|
+| `bilan_populations.csv` | Effectifs des populations d'analyse |
+| `descriptif_quantitatif.csv` | Statistiques descriptives quantitatives |
+| `descriptif_binaire.csv` | Statistiques descriptives binaires |
+| `tests_quantitatifs.csv` | Tests de Mann-Whitney et delta de Cliff |
+| `tests_binaires.csv` | Tests d'association et V de Cramér |
+| `bootstrap_quantitatifs.csv` | Intervalles de confiance des tailles d'effet quantitatives |
+| `bootstrap_binaires.csv` | Intervalles de confiance des associations binaires |
+| `regression_m2_holm.csv` | Résultats ajustés du modèle multivarié principal |
+| `regression_m2_quadratique_holm.csv` | Résultats des tests du modèle quadratique |
+| `sensibilite_robustesse.csv` | Synthèse des analyses de sensibilité |
+
+Les autres fichiers CSV contiennent les diagnostics statistiques, les résultats détaillés des modèles et les contrôles complémentaires.
 
 Les graphiques sont enregistrés dans `figures/RQ2/`, aux formats PNG et PDF.
-
-Les fichiers intermédiaires `population_contenu.csv` et `population_composition.csv` sont générés localement et ne sont pas versionnés.
 
 #### Précautions d'interprétation
 
@@ -295,10 +359,17 @@ La réutilisation correspond à une duplication observable du contenu entre prop
 
 Les caractéristiques de composition décrivent uniquement l'occurrence représentative.
 
-#### Vérification de la reproductibilité
+La validité syntaxique du frontmatter YAML ne constitue pas une mesure exhaustive de la qualité des métadonnées.
 
-L'ensemble des scripts de la RQ2 a été réexécuté après régénération de la base commune. Les résultats numériques ont été reproduits dans le même environnement d'exécution.
+L'exclusion des compositions incomplètes peut introduire un biais de sélection, étudié à travers les diagnostics et les analyses de sensibilité.
 
+#### Vérifications de reproductibilité
+
+Les scripts ont été exécutés sur le corpus complet avec des contrôles de cohérence des effectifs et des résultats.
+
+Les méthodes de calcul statistique adaptées au volume des données ont été vérifiées sur des données synthétiques par comparaison avec les méthodes statistiques de référence.
+
+Les résultats du scénario de référence des analyses de sensibilité ont également été comparés aux résultats de l'analyse multivariée principale.
 ---
 
 ### 6.4. Analyse de la RQ3 : Facteurs contextuels et popularité
@@ -330,7 +401,7 @@ python scripts/RQ3/01_descriptif_tests.py
 python scripts/RQ3/02_regression.py
 python scripts/RQ3/03_sensibilite.py
 python scripts/RQ3/04_figures.py
-
+```
 #### Description des scripts
 
 | Script | Fonction |
@@ -415,4 +486,6 @@ exportée localement, n'est pas versionnée.
 
 ---
 ## 7. Utilisation de l'intelligence artificielle
+
+ChatGPT a été utilisé comme outil d'assistance à l'analyse des données, notamment pour le développement et le débogage des scripts Python et SQL, ainsi que pour la compréhension des méthodes statistiques.
 

@@ -19,7 +19,9 @@ plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.rig
 # --- Figure 1 : taux de réutilisation par licence et par tranche d'étoiles ---
 lic = pd.read_csv(RQ3_DIR / "rq3_taux_par_licence.csv")
 eto = pd.read_csv(RQ3_DIR / "rq3_taux_par_etoiles.csv")
-taux_global = lic["reutilises"].sum() / lic["n"].sum() * 100
+agg = pd.read_csv(RQ3_DIR / "rq3_taux_par_agregateur.csv")
+
+taux_global = agg["reutilises"].sum() / agg["n"].sum() * 100
 
 fig, axes = plt.subplots(1, 2, figsize=(9, 3.6), sharey=True)
 for ax, df, col, titre in [(axes[0], lic, "licence_cat", "Licence du dépôt de référence"),
@@ -45,13 +47,27 @@ fig.savefig(FIG_DIR / "rq3_taux_licence_etoiles.png", dpi=300)
 # --- Figure 2 : forest plot des OR selon les scénarios de sensibilité ---
 sens = pd.read_csv(RQ3_DIR / "rq3_sensibilite.csv")
 sens["Variable"] = sens["Variable"].replace({"log_forks": "log_etoiles"})
-variables = [("Licence: Permissive", "Licence permissive\n(réf. : aucune)"),
-             ("Licence: Copyleft", "Licence copyleft\n(réf. : aucune)"),
-             ("log_etoiles", "Popularité\nlog(étoiles+1) ou log(forks+1)"),
-             ("anciennete_ans", "Ancienneté\n(+1 an)")]
+variables = [
+    ("Licence: Permissive",
+     "Licence permissive\n(réf. : aucune)"),
+
+    ("Licence: Copyleft",
+     "Licence copyleft\n(réf. : aucune)"),
+
+    ("log_etoiles",
+     "Popularité\nlog(étoiles+1) ou log(forks+1)"),
+
+    ("anciennete_ans",
+     "Ancienneté\n(+1 an)"),
+
+    ("agregateur",
+     "Dépôt agrégateur")
+]
 scen = list(dict.fromkeys(sens["Scenario"]))
 
-fig, axes = plt.subplots(1, len(variables), figsize=(11, 3.8), sharey=True)
+fig, axes = plt.subplots(
+    1, len(variables), figsize=(14, 5.4), sharey=True
+)
 for ax, (var, titre) in zip(axes, variables):
     d = sens[sens["Variable"] == var].set_index("Scenario").reindex(scen)
     y = list(range(len(scen)))[::-1]
@@ -59,7 +75,12 @@ for ax, (var, titre) in zip(axes, variables):
     ax.errorbar(d["OR"], y, xerr=[d["OR"] - d["IC95_bas"], d["IC95_haut"] - d["OR"]],
                 fmt="o", color=BLEU, ecolor=BLEU, elinewidth=1.5, markersize=5, capsize=0)
     ax.set_xscale("log")
-    ax.xaxis.set_major_locator(FixedLocator({"anciennete_ans": [0.9, 1, 1.1]}.get(var, [0.25, 0.5, 1, 2, 4] if var.startswith("Licence") else [0.6, 0.8, 1, 1.2, 1.4])))
+    ax.xaxis.set_major_locator(FixedLocator({
+                                                "anciennete_ans": [0.9, 1, 1.1],
+                                                "agregateur": [0.8, 1, 1.5, 2, 3]
+                                            }.get(var, [0.25, 0.5, 1, 2, 4]
+    if var.startswith("Licence")
+    else [0.6, 0.8, 1, 1.2, 1.4])))
     ax.xaxis.set_minor_locator(NullLocator())
     ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}".replace(".", ",")))
     ax.set_title(titre, fontsize=9.5)

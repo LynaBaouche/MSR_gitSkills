@@ -1,0 +1,10 @@
+﻿modele;variable;effectif;nb_proprietaires;termes_testes;statistique_wald;degres_liberte;p_value;p_value_holm;significatif_holm
+M1_contenu;log_body_chars;1877937;172857;log_body_chars + log_body_chars_carre;28.659846661528718;2;5.978515662593247e-07;1.1957031325186495e-06;True
+M1_contenu;frontmatter_valid;1877937;172857;frontmatter_valid;16.35800558760278;1;5.243420739771102e-05;5.243420739771102e-05;True
+M1_composition_complete;log_body_chars;1624152;171956;log_body_chars + log_body_chars_carre;45.15405564898172;2;1.566467533119312e-10;1.566467533119312e-10;True
+M1_composition_complete;frontmatter_valid;1624152;171956;frontmatter_valid;50.44998589210186;1;1.2224068380363784e-12;2.4448136760727568e-12;True
+M2_complet;log_body_chars;1624152;171956;log_body_chars + log_body_chars_carre;38.004654819979216;2;5.589771596091304e-09;2.2359086384365217e-08;True
+M2_complet;frontmatter_valid;1624152;171956;frontmatter_valid;48.006501215441745;1;4.248082603034738e-12;2.124041301517369e-11;True
+M2_complet;has_scripts;1624152;171956;has_scripts;1.139343712882458;1;0.2857910469952315;0.571582093990463;False
+M2_complet;has_references;1624152;171956;has_references;0.5082389298351648;1;0.4759022052203271;0.571582093990463;False
+M2_complet;log_sibling_count;1624152;171956;log_sibling_count + log_sibling_count_carre;9.715301007443534;2;0.007768715032806651;0.023306145098419953;True

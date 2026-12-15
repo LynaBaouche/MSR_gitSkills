@@ -1,0 +1,15 @@
+﻿modele;variable;nb_scenarios;nb_significatifs_holm;proportion_significative_pct;significatif_tous_scenarios;specification
+M1;frontmatter_valid;6;6;100.0;True;lineaire
+M1;log_body_chars;6;6;100.0;True;lineaire
+M2;frontmatter_valid;7;7;100.0;True;lineaire
+M2;has_references;7;1;14.285714285714286;False;lineaire
+M2;has_scripts;7;3;42.857142857142854;False;lineaire
+M2;log_body_chars;7;7;100.0;True;lineaire
+M2;log_sibling_count;7;3;42.857142857142854;False;lineaire
+M1;frontmatter_valid;6;6;100.0;True;quadratique
+M1;log_body_chars;6;6;100.0;True;quadratique
+M2;frontmatter_valid;7;7;100.0;True;quadratique
+M2;has_references;7;0;0.0;False;quadratique
+M2;has_scripts;7;3;42.857142857142854;False;quadratique
+M2;log_body_chars;7;7;100.0;True;quadratique
+M2;log_sibling_count;7;6;85.71428571428571;False;quadratique

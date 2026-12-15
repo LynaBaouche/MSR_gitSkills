@@ -1,778 +1,60 @@
+
 import sqlite3
 import sys
+import math
 from pathlib import Path
 
 import pandas as pd
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 
-from project_config import CLEAN_DB_PATH, RESULTS_DIR
+from project_config import FULL_CLEAN_DB_PATH, RESULTS_DIR
 
 
-# 1. Chargement des donnees
 
-print("=== PREPARATION DES DONNEES - RQ2 ===")
+# 1. CONFIGURATION ET CONNEXION
 
-if not CLEAN_DB_PATH.exists():
-    raise FileNotFoundError(
-        "La base commune est absente. "
-        "Executer preparation_donnees.py."
-    )
 
-db_uri = f"{CLEAN_DB_PATH.as_uri()}?mode=ro"
+print("=== PREPARATION DES DONNEES - RQ2 FULL ===")
+
+if not FULL_CLEAN_DB_PATH.exists():
+    raise FileNotFoundError("La base complete est absente.")
+
+rq2_results_dir = RESULTS_DIR / "RQ2"
+rq2_results_dir.mkdir(parents=True, exist_ok=True)
+
+db_uri = FULL_CLEAN_DB_PATH.as_uri() + "?mode=ro"
 
 conn = sqlite3.connect(db_uri, uri=True)
 
-query = """
-SELECT
-    file_sha,
-    depot_reference,
-    proprietaire_reference,
-    body_chars,
-    frontmatter_valid,
-    has_scripts,
-    has_references,
-    sibling_count,
-    composition_fetched,
-    composition_truncated,
-    composition_complete,
-    nb_repos,
-    nb_proprietaires,
-    reutilise,
-    contenu_repare,
-    dans_un_agregateur,
-    fork_inconnu_present,
-    reutilise_hors_agregateurs_50,
-    reutilise_hors_agregateurs_100,
-    reutilise_hors_agregateurs_200,
-    reutilise_non_forks_connus
-FROM skills
-"""
+# Limitation de la memoire utilisee par SQLite
+conn.execute("PRAGMA cache_size = -32768")
+conn.execute("PRAGMA temp_store = FILE")
 
-try:
-    df = pd.read_sql_query(query, conn)
-finally:
-    conn.close()
 
+def verifier(condition, message):
+    if not condition:
+        raise ValueError(message)
+    print(message, ": OK")
 
-print("\n=== CHARGEMENT DES DONNEES ===")
 
-print("Dimensions :", df.shape)
+def scalaire(query):
+    return conn.execute(query).fetchone()[0]
 
-print("\nColonnes :")
-print(df.columns.tolist())
 
-print("\nTypes des variables :")
-print(df.dtypes)
+def tableau(query):
+    return pd.read_sql_query(query, conn)
 
-print("\nRepartition de la reutilisation :")
-print(df["reutilise"].value_counts())
 
-print("\nValeurs manquantes :")
-print(df.isna().sum())
+def exporter(df, nom):
+    chemin = rq2_results_dir / nom
 
-# 2. Verification de la qualite des variables
-
-print("\n=== QUALITE DES VARIABLES - RQ2 ===")
-
-
-# 2.1. Unicite de l'unite d'analyse
-
-nb_doublons = df["file_sha"].duplicated().sum()
-
-print("\nNombre de contenus dupliques :", nb_doublons)
-
-assert df["file_sha"].notna().all()
-assert nb_doublons == 0
-
-
-# 2.2. Verification des variables binaires
-
-variables_binaires = [
-    "reutilise",
-    "frontmatter_valid",
-    "has_scripts",
-    "has_references",
-    "composition_fetched",
-    "composition_truncated",
-    "composition_complete",
-    "contenu_repare",
-    "dans_un_agregateur",
-    "fork_inconnu_present",
-    "reutilise_hors_agregateurs_50",
-    "reutilise_hors_agregateurs_100",
-    "reutilise_hors_agregateurs_200",
-    "reutilise_non_forks_connus"
-]
-
-print("\nVerification des variables binaires :")
-
-for variable in variables_binaires:
-
-    valeurs_invalides = (
-        df[variable].notna()
-        & ~df[variable].isin([0, 1])
-    ).sum()
-
-    print(variable, ":", valeurs_invalides, "valeurs invalides")
-
-    assert valeurs_invalides == 0
-
-
-# 2.3. Verification des variables quantitatives
-
-variables_quantitatives = [
-    "body_chars",
-    "sibling_count",
-    "nb_repos",
-    "nb_proprietaires"
-]
-
-print("\nVerification des variables quantitatives :")
-
-for variable in variables_quantitatives:
-
-    valeurs = df[variable].dropna()
-
-    nb_negatives = (valeurs < 0).sum()
-
-    nb_non_entieres = (valeurs % 1 != 0).sum()
-
-    print(
-        variable,
-        ":",
-        nb_negatives, "valeurs negatives,",
-        nb_non_entieres, "valeurs non entieres"
-    )
-
-    assert nb_negatives == 0
-    assert nb_non_entieres == 0
-
-
-# 2.4. Coherence de la variable cible
-
-assert df["reutilise"].notna().all()
-
-reutilisation_attendue = (
-    df["nb_proprietaires"] >= 2
-).astype(int)
-
-assert df["reutilise"].eq(reutilisation_attendue).all()
-
-assert (df["nb_proprietaires"] >= 1).all()
-
-assert (
-    df["nb_proprietaires"] <= df["nb_repos"]
-).all()
-
-print("\nCoherence de la variable cible : OK")
-
-
-# 2.5. Coherence de la composition
-
-composition_attendue = (
-    (df["composition_fetched"] == 1)
-    & (df["composition_truncated"] == 0)
-).astype(int)
-
-assert df["composition_complete"].eq(
-    composition_attendue
-).all()
-
-variables_composition = [
-    "has_scripts",
-    "has_references",
-    "sibling_count"
-]
-
-compositions_completes = df[
-    df["composition_complete"] == 1
-]
-
-assert compositions_completes[
-    variables_composition
-].notna().all().all()
-
-print("Coherence des indicateurs de composition : OK")
-
-
-# 2.6. Distribution des variables quantitatives
-
-print("\n=== DISTRIBUTION DES VARIABLES QUANTITATIVES ===")
-
-print(
-    df[["body_chars", "sibling_count"]]
-    .describe(
-        percentiles=[0.25, 0.50, 0.75, 0.90, 0.95, 0.99]
-    )
-    .round(2)
-)
-
-
-# 2.7. Distribution des variables binaires explicatives
-
-print("\n=== DISTRIBUTION DES VARIABLES BINAIRES ===")
-
-for variable in [
-    "frontmatter_valid",
-    "has_scripts",
-    "has_references"
-]:
-
-    print("\nVariable :", variable)
-
-    print(df[variable].value_counts(dropna=False))
-
-
-print("\nTous les controles de qualite RQ2 sont valides.")
-
-# 3. Construction des populations d'analyse
-
-print("\n=== CONSTRUCTION DES POPULATIONS D'ANALYSE ===")
-
-
-# 3.1. Population pour les caracteristiques textuelles
-
-df_contenu = df.dropna(
-    subset=[
-        "body_chars",
-        "frontmatter_valid",
-        "reutilise"
-    ]
-).copy()
-
-
-# 3.2. Population pour les caracteristiques de composition
-
-df_composition = df[
-    df["composition_complete"] == 1
-].copy()
-
-df_composition = df_composition.dropna(
-    subset=[
-        "has_scripts",
-        "has_references",
-        "sibling_count",
-        "reutilise"
-    ]
-)
-
-
-# 3.3. Population exclue des analyses de composition
-
-df_composition_incomplete = df[
-    ~df["file_sha"].isin(df_composition["file_sha"])
-].copy()
-
-
-# 3.4. Bilan des populations
-
-populations = {
-    "Population initiale": df,
-    "Population contenu": df_contenu,
-    "Population composition": df_composition,
-    "Compositions exclues": df_composition_incomplete
-}
-
-bilan_populations = []
-
-for nom, population in populations.items():
-
-    effectif = len(population)
-
-    nb_reutilises = (
-        population["reutilise"] == 1
-    ).sum()
-
-    nb_non_reutilises = (
-        population["reutilise"] == 0
-    ).sum()
-
-    taux_reutilisation = (
-        nb_reutilises / effectif * 100
-        if effectif > 0 else float("nan")
-    )
-
-    bilan_populations.append({
-        "population": nom,
-        "effectif": effectif,
-        "reutilises": nb_reutilises,
-        "non_reutilises": nb_non_reutilises,
-        "taux_reutilisation_pct": taux_reutilisation,
-        "part_population_initiale_pct": (
-            effectif / len(df) * 100
-        )
-    })
-
-
-bilan_populations_df = pd.DataFrame(
-    bilan_populations
-)
-
-print("\n=== BILAN DES POPULATIONS ===")
-
-print(
-    bilan_populations_df.round(2)
-    .to_string(index=False)
-)
-
-
-# 3.5. Justification des exclusions
-
-print("\n=== JUSTIFICATION DES EXCLUSIONS ===")
-
-print(
-    "Compositions non collectees :",
-    (df["composition_fetched"] == 0).sum()
-)
-
-print(
-    "Compositions tronquees :",
-    (df["composition_truncated"] == 1).sum()
-)
-
-print(
-    "Compositions completes avec valeurs manquantes :",
-    (
-        (df["composition_complete"] == 1)
-        & df[variables_composition].isna().any(axis=1)
-    ).sum()
-)
-
-print(
-    "Total des contenus exclus des analyses de composition :",
-    len(df_composition_incomplete)
-)
-
-
-# 3.6. Controles de conservation des effectifs
-
-assert len(df_contenu) == len(df)
-
-assert (
-    len(df_composition)
-    + len(df_composition_incomplete)
-    == len(df)
-)
-
-assert set(df_composition["file_sha"]).isdisjoint(
-    set(df_composition_incomplete["file_sha"])
-)
-
-assert df_composition[
-    variables_composition
-].notna().all().all()
-
-print("\nConstruction des populations : OK")
-
-# 4. Evaluation du biais de selection potentiel
-
-print("\n=== EVALUATION DU BIAIS DE SELECTION ===")
-
-
-# 4.1. Comparaison des populations
-
-groupes_composition = {
-    "Composition complete": df_composition,
-    "Composition incomplete": df_composition_incomplete
-}
-
-comparaison_selection = []
-
-for nom, population in groupes_composition.items():
-
-    comparaison_selection.append({
-
-        "population": nom,
-
-        "effectif": len(population),
-
-        "taux_reutilisation_pct":
-            population["reutilise"].mean() * 100,
-
-        "taille_moyenne":
-            population["body_chars"].mean(),
-
-        "taille_mediane":
-            population["body_chars"].median(),
-
-        "taille_q1":
-            population["body_chars"].quantile(0.25),
-
-        "taille_q3":
-            population["body_chars"].quantile(0.75),
-
-        "metadonnees_valides_pct":
-            population["frontmatter_valid"].mean() * 100,
-
-        "presence_agregateur_pct":
-            population["dans_un_agregateur"].mean() * 100,
-
-        "nb_proprietaires_moyen":
-            population["nb_proprietaires"].mean(),
-
-        "nb_proprietaires_median":
-            population["nb_proprietaires"].median()
-    })
-
-
-comparaison_selection_df = pd.DataFrame(
-    comparaison_selection
-)
-
-print("\n=== COMPARAISON DES POPULATIONS ===")
-
-print(
-    comparaison_selection_df
-    .set_index("population")
-    .T
-    .round(2)
-    .to_string()
-)
-
-
-# 4.2. Tableau de contingence
-
-print("\n=== COMPLETUDE ET REUTILISATION ===")
-
-table_selection = pd.crosstab(
-    df["composition_complete"],
-    df["reutilise"]
-).reindex(
-    index=[0, 1],
-    columns=[0, 1],
-    fill_value=0
-)
-
-table_selection.index = [
-    "Composition incomplete",
-    "Composition complete"
-]
-
-table_selection.columns = [
-    "Non reutilise",
-    "Reutilise"
-]
-
-print(table_selection)
-
-
-# 4.3. Taux de completude selon la reutilisation
-
-print("\n=== TAUX DE COMPLETUDE PAR GROUPE ===")
-
-taux_completude = (
-    df.groupby("reutilise")["composition_complete"]
-    .agg(["count", "sum", "mean"])
-)
-
-taux_completude.columns = [
-    "effectif",
-    "compositions_completes",
-    "taux_completude"
-]
-
-taux_completude["taux_completude"] *= 100
-
-print(taux_completude.round(2))
-
-
-# 4.4. Difference des taux de reutilisation
-
-taux_complet = df_composition["reutilise"].mean()
-
-taux_incomplet = (
-    df_composition_incomplete["reutilise"].mean()
-)
-
-ecart_taux = (
-    taux_complet - taux_incomplet
-) * 100
-
-print(
-    "\nEcart des taux de reutilisation :",
-    round(ecart_taux, 2),
-    "points de pourcentage"
-)
-
-# 4.5. Quantification des differences standardisees
-
-import numpy as np
-
-print("\n=== DIFFERENCES MOYENNES STANDARDISEES ===")
-
-
-def calcul_smd(groupe1, groupe2):
-
-    groupe1 = groupe1.dropna()
-    groupe2 = groupe2.dropna()
-
-    moyenne1 = groupe1.mean()
-    moyenne2 = groupe2.mean()
-
-    variance1 = groupe1.var(ddof=1)
-    variance2 = groupe2.var(ddof=1)
-
-    ecart_type_combine = np.sqrt(
-        (variance1 + variance2) / 2
-    )
-
-    if ecart_type_combine == 0:
-        return (
-            0.0 if moyenne1 == moyenne2
-            else np.nan
-        )
-
-    return (
-        moyenne1 - moyenne2
-    ) / ecart_type_combine
-
-
-variables_selection = [
-    "reutilise",
-    "body_chars",
-    "frontmatter_valid",
-    "dans_un_agregateur",
-    "nb_proprietaires"
-]
-
-resultats_smd = []
-
-for variable in variables_selection:
-
-    smd = calcul_smd(
-        df_composition[variable],
-        df_composition_incomplete[variable]
-    )
-
-    smd_absolue = abs(smd)
-
-    if pd.isna(smd):
-        interpretation = "Non calculable"
-
-    elif smd_absolue < 0.10:
-        interpretation = "Faible"
-
-    elif smd_absolue < 0.20:
-        interpretation = "A examiner"
-
-    else:
-        interpretation = "Marque"
-
-    resultats_smd.append({
-        "variable": variable,
-        "smd": smd,
-        "smd_absolue": smd_absolue,
-        "interpretation": interpretation
-    })
-
-
-smd_df = pd.DataFrame(resultats_smd)
-
-smd_df = smd_df.sort_values(
-    "smd_absolue",
-    ascending=False
-)
-
-print(
-    smd_df.round(4)
-    .to_string(index=False)
-)
-# 5. Controles finaux des populations d'analyse
-
-print("\n=== CONTROLES FINAUX - RQ2 ===")
-
-
-# 5.1. Unicite des contenus
-
-assert df_contenu["file_sha"].is_unique
-
-assert df_composition["file_sha"].is_unique
-
-assert df_composition_incomplete["file_sha"].is_unique
-
-print("Unicite des contenus : OK")
-
-
-# 5.2. Conservation des effectifs
-
-assert len(df_contenu) == len(df)
-
-assert (
-    len(df_composition)
-    + len(df_composition_incomplete)
-    == len(df)
-)
-
-assert (
-    df_composition["reutilise"].sum()
-    + df_composition_incomplete["reutilise"].sum()
-    == df["reutilise"].sum()
-)
-
-print("Conservation des effectifs : OK")
-
-
-# 5.3. Verification des sous-populations
-
-assert set(df_composition["file_sha"]).issubset(
-    set(df_contenu["file_sha"])
-)
-
-assert set(df_composition_incomplete["file_sha"]).issubset(
-    set(df_contenu["file_sha"])
-)
-
-assert set(df_composition["file_sha"]).isdisjoint(
-    set(df_composition_incomplete["file_sha"])
-)
-
-assert (
-    df_composition["composition_complete"] == 1
-).all()
-
-assert (
-    df_composition_incomplete["composition_complete"] == 0
-).all()
-
-print("Coherence des sous-populations : OK")
-
-
-# 5.4. Absence de valeurs manquantes
-# dans les variables principales
-
-variables_contenu = [
-    "body_chars",
-    "frontmatter_valid",
-    "reutilise"
-]
-
-assert df_contenu[
-    variables_contenu
-].notna().all().all()
-
-assert df_composition[
-    variables_composition + ["reutilise"]
-].notna().all().all()
-
-print("Disponibilite des variables principales : OK")
-
-
-# 5.5. Conservation des deux groupes de reutilisation
-
-assert set(df_contenu["reutilise"].unique()) == {0, 1}
-
-assert set(df_composition["reutilise"].unique()) == {0, 1}
-
-print("Presence des deux groupes de reutilisation : OK")
-
-
-# 5.6. Conservation des metadonnees invalides
-
-assert (
-    df_contenu["frontmatter_valid"] == 0
-).sum() == (
-    df["frontmatter_valid"] == 0
-).sum()
-
-print("Conservation des metadonnees invalides : OK")
-
-
-# 5.7. Verification des indicateurs de sensibilite
-
-variables_sensibilite = [
-    "reutilise_hors_agregateurs_50",
-    "reutilise_hors_agregateurs_100",
-    "reutilise_hors_agregateurs_200",
-    "reutilise_non_forks_connus"
-]
-
-for variable in variables_sensibilite:
-
-    observables = df[variable].notna()
-
-    assert (
-        df.loc[observables, variable]
-        <= df.loc[observables, "reutilise"]
-    ).all()
-
-print("Coherence des indicateurs de sensibilite : OK")
-
-
-# 5.8. Dimensions finales
-
-print("\n=== DIMENSIONS FINALES - RQ2 ===")
-
-print("Population initiale :", df.shape)
-
-print("Population contenu :", df_contenu.shape)
-
-print("Population composition :", df_composition.shape)
-
-print(
-    "Population composition incomplete :",
-    df_composition_incomplete.shape
-)
-
-print("\nTous les controles finaux RQ2 sont valides.")
-# 6. Export des populations et des diagnostics
-
-print("\n=== EXPORT DES RESULTATS - RQ2 ===")
-
-
-# 6.1. Creation du repertoire de resultats
-
-rq2_results_dir = RESULTS_DIR / "RQ2"
-
-rq2_results_dir.mkdir(
-    parents=True,
-    exist_ok=True
-)
-
-
-# 6.2. Fichiers a exporter
-
-exports = {
-    "population_contenu.csv": df_contenu,
-
-    "population_composition.csv": df_composition,
-
-    "bilan_populations.csv": bilan_populations_df,
-
-    "diagnostic_selection.csv": comparaison_selection_df,
-
-    "diagnostic_smd.csv": smd_df
-}
-
-
-# 6.3. Export des fichiers
-
-for nom_fichier, dataframe in exports.items():
-
-    chemin = rq2_results_dir / nom_fichier
-
-    dataframe.to_csv(
+    df.to_csv(
         chemin,
         index=False,
-        encoding="utf-8-sig",
-        sep=";"
+        sep=";",
+        encoding="utf-8-sig"
     )
-
-    print(
-        nom_fichier,
-        ":",
-        dataframe.shape,
-        "- Export OK"
-    )
-
-
-# 6.4. Verification des fichiers exportes
-
-for nom_fichier, dataframe in exports.items():
-
-    chemin = rq2_results_dir / nom_fichier
-
-    assert chemin.exists()
 
     verification = pd.read_csv(
         chemin,
@@ -780,19 +62,708 @@ for nom_fichier, dataframe in exports.items():
         encoding="utf-8-sig"
     )
 
-    assert verification.shape == dataframe.shape
-
-    assert verification.columns.tolist() == (
-        dataframe.columns.tolist()
-    )
-
-    assert verification.isna().sum().equals(
-        dataframe.isna().sum()
+    verifier(
+        verification.shape == df.shape
+        and verification.columns.tolist() == df.columns.tolist()
+        and verification.isna().sum().equals(df.isna().sum()),
+        "Export " + nom
     )
 
 
-print("\nVerification des fichiers exportes : OK")
+try:
 
-print("Repertoire des resultats :", rq2_results_dir)
 
-print("\nPreparation specifique RQ2 terminee avec succes.")
+    # 2. DEFINITION DES POPULATIONS
+
+
+    condition_contenu = """
+        body_chars IS NOT NULL
+        AND frontmatter_valid IS NOT NULL
+        AND reutilise IS NOT NULL
+    """
+
+    condition_composition = """
+        composition_complete = 1
+        AND has_scripts IS NOT NULL
+        AND has_references IS NOT NULL
+        AND sibling_count IS NOT NULL
+        AND reutilise IS NOT NULL
+    """
+
+    condition_incomplete = f"""
+        NOT ({condition_composition})
+    """
+
+    populations = {
+        "Population initiale": "1 = 1",
+        "Population contenu": condition_contenu,
+        "Population composition": condition_composition,
+        "Compositions exclues": condition_incomplete
+    }
+
+    variables = [
+        "file_sha",
+        "depot_reference",
+        "proprietaire_reference",
+        "body_chars",
+        "frontmatter_valid",
+        "has_scripts",
+        "has_references",
+        "sibling_count",
+        "composition_fetched",
+        "composition_truncated",
+        "composition_complete",
+        "nb_repos",
+        "nb_proprietaires",
+        "reutilise",
+        "contenu_repare",
+        "dans_un_agregateur",
+        "fork_inconnu_present",
+        "reutilise_hors_agregateurs_50",
+        "reutilise_hors_agregateurs_100",
+        "reutilise_hors_agregateurs_200",
+        "reutilise_non_forks_connus"
+    ]
+
+    nb_initial = scalaire("SELECT COUNT(*) FROM skills")
+
+    print("\nPopulation initiale :", nb_initial)
+
+
+    # 3. CONTROLES DE QUALITE
+
+    print("\n=== CONTROLES DE QUALITE ===")
+
+    # 3.1. Valeurs manquantes
+
+    expressions = ", ".join(
+        f"SUM({v} IS NULL) AS {v}"
+        for v in variables
+    )
+
+    manquants = tableau(
+        f"SELECT {expressions} FROM skills"
+    ).T
+
+    manquants.columns = ["nb_manquants"]
+
+    print("\nValeurs manquantes :")
+    print(manquants)
+
+    # 3.2. Unicite des contenus
+
+    nb_distincts = scalaire("""
+        SELECT COUNT(DISTINCT file_sha)
+        FROM skills
+    """)
+
+    verifier(
+        nb_distincts == nb_initial,
+        "Unicite des contenus"
+    )
+
+    # 3.3. Variables binaires
+
+    variables_binaires = [
+        "reutilise",
+        "frontmatter_valid",
+        "has_scripts",
+        "has_references",
+        "composition_fetched",
+        "composition_truncated",
+        "composition_complete",
+        "contenu_repare",
+        "dans_un_agregateur",
+        "fork_inconnu_present",
+        "reutilise_hors_agregateurs_50",
+        "reutilise_hors_agregateurs_100",
+        "reutilise_hors_agregateurs_200",
+        "reutilise_non_forks_connus"
+    ]
+
+    expressions = ", ".join(
+        f"SUM(CASE WHEN {v} IS NOT NULL "
+        f"AND {v} NOT IN (0, 1) "
+        f"THEN 1 ELSE 0 END) AS {v}"
+        for v in variables_binaires
+    )
+
+    invalides = tableau(
+        f"SELECT {expressions} FROM skills"
+    )
+
+    verifier(
+        invalides.iloc[0].sum() == 0,
+        "Validite des variables binaires"
+    )
+
+    # 3.4. Variables quantitatives
+
+    variables_quantitatives = [
+        "body_chars",
+        "sibling_count",
+        "nb_repos",
+        "nb_proprietaires"
+    ]
+
+    expressions = ", ".join(
+        f"SUM(CASE WHEN {v} IS NOT NULL "
+        f"AND ({v} < 0 OR {v} != CAST({v} AS INTEGER)) "
+        f"THEN 1 ELSE 0 END) AS {v}"
+        for v in variables_quantitatives
+    )
+
+    invalides = tableau(
+        f"SELECT {expressions} FROM skills"
+    )
+
+    verifier(
+        invalides.iloc[0].sum() == 0,
+        "Validite des variables quantitatives"
+    )
+
+    # 3.5. Coherence de la variable cible
+
+    erreurs_cible = scalaire("""
+        SELECT COUNT(*)
+        FROM skills
+        WHERE reutilise IS NULL
+           OR nb_proprietaires IS NULL
+           OR nb_repos IS NULL
+           OR nb_proprietaires < 1
+           OR nb_proprietaires > nb_repos
+           OR reutilise IS NOT (nb_proprietaires >= 2)
+    """)
+
+    verifier(
+        erreurs_cible == 0,
+        "Coherence de la variable cible"
+    )
+
+    # 3.6. Coherence de la composition
+
+    erreurs_composition = scalaire("""
+        SELECT COUNT(*)
+        FROM skills
+        WHERE composition_complete IS NOT (
+            CASE
+                WHEN composition_fetched = 1
+                 AND composition_truncated = 0
+                THEN 1
+                ELSE 0
+            END
+        )
+        OR (
+            composition_complete = 1
+            AND (
+                has_scripts IS NULL
+                OR has_references IS NULL
+                OR sibling_count IS NULL
+            )
+        )
+    """)
+
+    verifier(
+        erreurs_composition == 0,
+        "Coherence de la composition"
+    )
+
+    # 3.7. Indicateurs de sensibilite
+
+    variables_sensibilite = [
+        "reutilise_hors_agregateurs_50",
+        "reutilise_hors_agregateurs_100",
+        "reutilise_hors_agregateurs_200",
+        "reutilise_non_forks_connus"
+    ]
+
+    expressions = " OR ".join(
+        f"({v} IS NOT NULL AND {v} > reutilise)"
+        for v in variables_sensibilite
+    )
+
+    erreurs_sensibilite = scalaire(
+        f"SELECT COUNT(*) FROM skills WHERE {expressions}"
+    )
+
+    verifier(
+        erreurs_sensibilite == 0,
+        "Coherence des indicateurs de sensibilite"
+    )
+
+    # 4. BILAN DES POPULATIONS
+
+    print("\n=== BILAN DES POPULATIONS ===")
+
+    bilan = []
+
+    for nom, condition in populations.items():
+
+        effectif, reutilises, non_reutilises = conn.execute(
+            f"""
+            SELECT
+                COUNT(*),
+                SUM(reutilise = 1),
+                SUM(reutilise = 0)
+            FROM skills
+            WHERE {condition}
+            """
+        ).fetchone()
+
+        reutilises = reutilises or 0
+        non_reutilises = non_reutilises or 0
+
+        bilan.append({
+            "population": nom,
+            "effectif": effectif,
+            "reutilises": reutilises,
+            "non_reutilises": non_reutilises,
+            "taux_reutilisation_pct":
+                100 * reutilises / effectif
+                if effectif else float("nan"),
+            "part_population_initiale_pct":
+                100 * effectif / nb_initial
+        })
+
+    bilan_df = pd.DataFrame(bilan)
+
+    print(bilan_df.round(2).to_string(index=False))
+
+    # Justification des exclusions
+
+    exclusions = tableau("""
+        SELECT
+            SUM(composition_fetched = 0)
+                AS non_collectees,
+
+            SUM(composition_truncated = 1)
+                AS tronquees,
+
+            SUM(
+                composition_complete = 1
+                AND (
+                    has_scripts IS NULL
+                    OR has_references IS NULL
+                    OR sibling_count IS NULL
+                )
+            ) AS completes_avec_manquants
+
+        FROM skills
+    """)
+
+    print("\n=== JUSTIFICATION DES EXCLUSIONS ===")
+    print(exclusions.to_string(index=False))
+
+    # 5. DIAGNOSTIC DU BIAIS DE SELECTION
+
+    print("\n=== DIAGNOSTIC DE SELECTION ===")
+
+    # Calcul des quantiles exacts a partir des frequences.
+    # Cette methode evite de charger toutes les observations.
+
+    def quantiles(variable, condition, probabilites):
+
+        distribution = tableau(f"""
+            SELECT
+                {variable} AS valeur,
+                COUNT(*) AS frequence
+            FROM skills
+            WHERE ({condition})
+              AND {variable} IS NOT NULL
+            GROUP BY {variable}
+            ORDER BY {variable}
+        """)
+
+        if distribution.empty:
+            return [float("nan")] * len(probabilites)
+
+        cumul = distribution["frequence"].cumsum()
+        n = int(cumul.iloc[-1])
+
+        def valeur_rang(rang):
+            position = cumul.searchsorted(
+                rang + 1,
+                side="left"
+            )
+            return float(
+                distribution["valeur"].iloc[position]
+            )
+
+        resultats = []
+
+        for q in probabilites:
+
+            position = (n - 1) * q
+
+            bas = math.floor(position)
+            haut = math.ceil(position)
+
+            valeur_bas = valeur_rang(bas)
+            valeur_haut = valeur_rang(haut)
+
+            resultat = (
+                valeur_bas
+                + (position - bas)
+                * (valeur_haut - valeur_bas)
+            )
+
+            resultats.append(resultat)
+
+        return resultats
+
+    # 5.1. Distribution quantitative
+
+    print("\n=== DISTRIBUTION QUANTITATIVE ===")
+
+    for variable in ["body_chars", "sibling_count"]:
+
+        stats = tableau(f"""
+            SELECT
+                COUNT({variable}) AS effectif,
+                AVG({variable}) AS moyenne,
+                MIN({variable}) AS minimum,
+                MAX({variable}) AS maximum
+            FROM skills
+        """)
+
+        print("\nVariable :", variable)
+        print(stats.round(2).to_string(index=False))
+
+        probabilites = [0.25, 0.50, 0.75, 0.90, 0.95, 0.99]
+
+        valeurs = quantiles(
+            variable,
+            "1 = 1",
+            probabilites
+        )
+
+        for q, valeur in zip(probabilites, valeurs):
+            print(f"P{int(q * 100)} :", valeur)
+
+    # 5.2. Distribution binaire
+
+    print("\n=== DISTRIBUTION BINAIRE ===")
+
+    for variable in [
+        "frontmatter_valid",
+        "has_scripts",
+        "has_references"
+    ]:
+
+        distribution = tableau(f"""
+            SELECT {variable}, COUNT(*) AS effectif
+            FROM skills
+            GROUP BY {variable}
+        """)
+
+        print("\nVariable :", variable)
+        print(distribution.to_string(index=False))
+
+    # 5.3. Comparaison des compositions
+
+    groupes = {
+        "Composition complete": condition_composition,
+        "Composition incomplete": condition_incomplete
+    }
+
+    diagnostic = []
+
+    for nom, condition in groupes.items():
+
+        stats = tableau(f"""
+            SELECT
+                COUNT(*) AS effectif,
+                AVG(reutilise) * 100
+                    AS taux_reutilisation_pct,
+                AVG(body_chars)
+                    AS taille_moyenne,
+                AVG(frontmatter_valid) * 100
+                    AS metadonnees_valides_pct,
+                AVG(dans_un_agregateur) * 100
+                    AS presence_agregateur_pct,
+                AVG(nb_proprietaires)
+                    AS nb_proprietaires_moyen
+            FROM skills
+            WHERE {condition}
+        """).iloc[0].to_dict()
+
+        q1, mediane, q3 = quantiles(
+            "body_chars",
+            condition,
+            [0.25, 0.50, 0.75]
+        )
+
+        mediane_proprietaires = quantiles(
+            "nb_proprietaires",
+            condition,
+            [0.50]
+        )[0]
+
+        stats["population"] = nom
+        stats["taille_q1"] = q1
+        stats["taille_mediane"] = mediane
+        stats["taille_q3"] = q3
+        stats["nb_proprietaires_median"] = (
+            mediane_proprietaires
+        )
+
+        diagnostic.append(stats)
+
+    diagnostic_df = pd.DataFrame(diagnostic)
+
+    diagnostic_df = diagnostic_df[[
+        "population",
+        "effectif",
+        "taux_reutilisation_pct",
+        "taille_moyenne",
+        "taille_mediane",
+        "taille_q1",
+        "taille_q3",
+        "metadonnees_valides_pct",
+        "presence_agregateur_pct",
+        "nb_proprietaires_moyen",
+        "nb_proprietaires_median"
+    ]]
+
+    print("\n=== COMPARAISON DES POPULATIONS ===")
+
+    print(
+        diagnostic_df
+        .set_index("population")
+        .T.round(2)
+        .to_string()
+    )
+
+    # 5.4. Tableau de contingence
+
+    contingence = tableau("""
+        SELECT
+            composition_complete,
+            reutilise,
+            COUNT(*) AS effectif
+        FROM skills
+        GROUP BY composition_complete, reutilise
+    """)
+
+    print("\n=== COMPLETUDE ET REUTILISATION ===")
+    print(contingence.to_string(index=False))
+
+    taux_completude = tableau("""
+        SELECT
+            reutilise,
+            COUNT(*) AS effectif,
+            SUM(composition_complete)
+                AS compositions_completes,
+            AVG(composition_complete) * 100
+                AS taux_completude
+        FROM skills
+        GROUP BY reutilise
+    """)
+
+    print("\n=== TAUX DE COMPLETUDE ===")
+    print(taux_completude.round(2).to_string(index=False))
+
+    ecart = (
+        diagnostic_df.iloc[0]["taux_reutilisation_pct"]
+        - diagnostic_df.iloc[1]["taux_reutilisation_pct"]
+    )
+
+    print(
+        "\nEcart des taux de reutilisation :",
+        round(ecart, 2),
+        "points de pourcentage"
+    )
+
+    # 6. DIFFERENCES MOYENNES STANDARDISEES (SMD)
+
+    print("\n=== DIFFERENCES STANDARDISEES ===")
+
+    def moyenne_variance(variable, condition):
+
+        n, moyenne = conn.execute(f"""
+            SELECT
+                COUNT({variable}),
+                AVG({variable})
+            FROM skills
+            WHERE {condition}
+        """).fetchone()
+
+        if n < 2:
+            return moyenne, float("nan")
+
+        somme_carres = conn.execute(f"""
+            SELECT SUM(
+                (CAST({variable} AS REAL) - ?)
+                * (CAST({variable} AS REAL) - ?)
+            )
+            FROM skills
+            WHERE {condition}
+        """, (moyenne, moyenne)).fetchone()[0]
+
+        variance = somme_carres / (n - 1)
+
+        return moyenne, variance
+
+    variables_selection = [
+        "reutilise",
+        "body_chars",
+        "frontmatter_valid",
+        "dans_un_agregateur",
+        "nb_proprietaires"
+    ]
+
+    resultats_smd = []
+
+    for variable in variables_selection:
+
+        m1, v1 = moyenne_variance(
+            variable,
+            condition_composition
+        )
+
+        m2, v2 = moyenne_variance(
+            variable,
+            condition_incomplete
+        )
+
+        ecart_type = math.sqrt((v1 + v2) / 2)
+
+        if ecart_type == 0:
+            smd = (
+                0.0 if m1 == m2
+                else float("nan")
+            )
+        else:
+            smd = (m1 - m2) / ecart_type
+
+        smd_absolue = abs(smd)
+
+        if math.isnan(smd):
+            interpretation = "Non calculable"
+        elif smd_absolue < 0.10:
+            interpretation = "Faible"
+        elif smd_absolue < 0.20:
+            interpretation = "A examiner"
+        else:
+            interpretation = "Marque"
+
+        resultats_smd.append({
+            "variable": variable,
+            "smd": smd,
+            "smd_absolue": smd_absolue,
+            "interpretation": interpretation
+        })
+
+    smd_df = pd.DataFrame(resultats_smd)
+
+    smd_df = smd_df.sort_values(
+        "smd_absolue",
+        ascending=False
+    )
+
+    print(smd_df.round(4).to_string(index=False))
+
+    # 7. CONTROLES FINAUX
+
+    print("\n=== CONTROLES FINAUX ===")
+
+    initial = bilan_df.iloc[0]
+    contenu = bilan_df.iloc[1]
+    composition = bilan_df.iloc[2]
+    incomplete = bilan_df.iloc[3]
+
+    verifier(
+        contenu["effectif"] == initial["effectif"],
+        "Conservation des contenus"
+    )
+
+    verifier(
+        composition["effectif"]
+        + incomplete["effectif"]
+        == initial["effectif"],
+        "Conservation des effectifs"
+    )
+
+    verifier(
+        composition["reutilises"]
+        + incomplete["reutilises"]
+        == initial["reutilises"],
+        "Conservation des contenus reutilises"
+    )
+
+    verifier(
+        composition["effectif"]
+        == scalaire("""
+            SELECT COUNT(*)
+            FROM skills
+            WHERE composition_complete = 1
+        """),
+        "Coherence des sous-populations"
+    )
+
+    verifier(
+        contenu["reutilises"] > 0
+        and contenu["non_reutilises"] > 0
+        and composition["reutilises"] > 0
+        and composition["non_reutilises"] > 0,
+        "Presence des deux groupes de reutilisation"
+    )
+
+    verifier(
+        scalaire("""
+            SELECT COUNT(*)
+            FROM skills
+            WHERE frontmatter_valid = 0
+        """)
+        ==
+        scalaire(f"""
+            SELECT COUNT(*)
+            FROM skills
+            WHERE frontmatter_valid = 0
+              AND ({condition_contenu})
+        """),
+        "Conservation des metadonnees invalides"
+    )
+
+    # 8. EXPORT DES RESULTATS
+
+
+    print("\n=== EXPORT DES RESULTATS ===")
+
+    exporter(bilan_df, "bilan_populations.csv")
+
+    exporter(
+        diagnostic_df,
+        "diagnostic_selection.csv"
+    )
+
+    exporter(smd_df, "diagnostic_smd.csv")
+
+    exporter(exclusions, "bilan_exclusions.csv")
+
+    exporter(
+        manquants.reset_index().rename(
+            columns={"index": "variable"}
+        ),
+        "valeurs_manquantes.csv"
+    )
+
+    exporter(
+        contingence,
+        "contingence_selection.csv"
+    )
+
+    exporter(
+        taux_completude,
+        "taux_completude.csv"
+    )
+
+    print("\nRepertoire :", rq2_results_dir)
+
+    print(
+        "\nPreparation RQ2 sur le dataset complet "
+        "terminee avec succes."
+    )
+
+finally:
+    conn.close()
